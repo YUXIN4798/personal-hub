@@ -1,8 +1,10 @@
 package com.tianshi.hub.controller;
 
 import com.tianshi.hub.entity.Post;
+import com.tianshi.hub.entity.Prompt;
 import com.tianshi.hub.entity.Project;
 import com.tianshi.hub.entity.Resource;
+import com.tianshi.hub.entity.Work;
 import com.tianshi.hub.service.SearchService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -68,6 +70,32 @@ class SearchApiControllerTest {
                 .andExpect(jsonPath("$.total").value(3));
 
         verify(searchService).search("spring");
+    }
+
+    @Test
+    void search_作品与提示词_作品带章节_提示词章节为空() throws Exception {
+        Work work = new Work();
+        work.setName("向海而行");
+        work.setSlug("ocean");
+        work.setMeta("AIGC · 动态视觉");
+        work.setKind("影像");
+        work.setImage("surface.jpg");
+
+        Prompt prompt = new Prompt();
+        prompt.setName("海面循环");
+        prompt.setSlug("surface-loop");
+        prompt.setText("提示词正文");
+
+        when(searchService.search("海")).thenReturn(new SearchService.SearchResults(
+                List.of(), List.of(), List.of(), List.of(work), List.of(prompt)));
+
+        mockMvc().perform(get("/api/search").param("q", "海"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.results[0].type").value("work"))
+                .andExpect(jsonPath("$.results[0].chapter").value(2))
+                .andExpect(jsonPath("$.results[1].type").value("prompt"))
+                .andExpect(jsonPath("$.results[1].chapter").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.total").value(2));
     }
 
     @Test
