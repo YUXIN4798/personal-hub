@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>413 - 文件过大</title>
+    <script th:replace="~{fragments/theme-init :: themeInit}"></script>
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+</head>
+<body class="min-h-screen text-[var(--ph-text)]">
+<main class="mx-auto grid min-h-screen max-w-5xl place-items-center px-6">
+    <section class="w-full border-l border-[var(--ph-accent)] py-10 pl-6 md:pl-10">
+        <p class="eyebrow text-[0.68rem] text-[var(--ph-accent)]" th:text="|413 / Payload Too Large|">413 / Payload Too Large</p>
+        <h1 class="display mt-5 text-6xl leading-none text-[var(--ph-text)] md:text-8xl">文件过大</h1>
+        <p class="mt-6 max-w-xl text-sm leading-7 text-[var(--ph-text-dim)]"
+           th:text="${message ?: '上传内容超过限制，请压缩后重试。'}">上传内容超过限制，请压缩后重试。</p>
+        <a th:href="@{/}" class="link-slide mt-8 inline-block text-sm font-medium text-[var(--ph-accent)]">返回首页</a>
+    </section>
+</main>
+</body>
+</html>

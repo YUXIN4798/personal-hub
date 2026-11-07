@@ -8,7 +8,6 @@ import com.tianshi.hub.entity.Profile;
 import com.tianshi.hub.service.ProfileContentService;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -33,11 +32,7 @@ public class ProfileApiController {
     }
     private List<String> splitTools(String tools){return tools==null||tools.isBlank()?List.of():Arrays.asList(tools.split("\\s*,\\s*"));}
     private <T> ResponseEntity<ApiResponse<T>> cached(T data){return ResponseEntity.ok().cacheControl(CacheControl.maxAge(60,TimeUnit.SECONDS).cachePublic()).body(new ApiResponse<>(true,data));}
-    @ExceptionHandler(Exception.class)
-    public ResponseEntity<ApiError> handleApiFailure(Exception exception){return ResponseEntity.internalServerError().body(new ApiError(false,new ApiErrorBody("INTERNAL_ERROR","内容暂时无法加载，请稍后再试。")));}
     public record ApiResponse<T>(boolean ok,T data){}
-    public record ApiError(boolean ok,ApiErrorBody error){}
-    public record ApiErrorBody(String code,String message){}
     public record ProfilePayload(ProfileDto profile,List<HonorDto> honors,List<MilestoneDto> milestones,List<CapabilityDto> capabilities,List<PracticeDto> practices){}
     public record ProfileDto(String name,String focus,String school,String major,String education,String period,String github,String gpa,String available,String icp,String police){}
     public record HonorDto(String year,String title,String level){}

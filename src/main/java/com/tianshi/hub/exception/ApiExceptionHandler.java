@@ -37,7 +37,7 @@ public class ApiExceptionHandler {
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<Map<String, Object>> tooLarge(MaxUploadSizeExceededException exception) {
         log.warn("API 上传超过限制: {}", exception.getMessage());
-        return body(400, "PAYLOAD_TOO_LARGE", "上传内容过大。");
+        return body(413, "PAYLOAD_TOO_LARGE", "上传内容过大。");
     }
 
     @ExceptionHandler(Exception.class)

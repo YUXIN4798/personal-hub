@@ -48,11 +48,11 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
-    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    @ResponseStatus(HttpStatus.PAYLOAD_TOO_LARGE)
     public String handleMaxUploadSizeExceeded(MaxUploadSizeExceededException exception, Model model) {
         log.warn("上传文件超过大小限制: {}", exception.getMessage());
         model.addAttribute("message", "文件过大，请上传不超过 5MB 的文件。");
-        return "error/400";
+        return "error/413";
     }
 
     @ExceptionHandler(FileStorageException.class)

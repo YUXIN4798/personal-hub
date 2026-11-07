@@ -38,14 +38,22 @@ public class CsrfConfig {
         return registration;
     }
 
+    /** 接口和上传走 JSON 包络，其余（后台表单页）仍给 HTML 提示页。 */
     private void handleInvalidCsrfToken(
             HttpServletRequest request,
             HttpServletResponse response,
             org.springframework.security.access.AccessDeniedException exception
     ) throws IOException {
         response.setStatus(HttpServletResponse.SC_FORBIDDEN);
-        response.setContentType(MediaType.TEXT_HTML_VALUE);
         response.setCharacterEncoding("UTF-8");
+        String uri = request.getRequestURI();
+        if (isJsonClient(uri)) {
+            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+            response.getWriter().write(
+                    "{\"ok\":false,\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"表单已过期，请刷新页面后重试。\"}}");
+            return;
+        }
+        response.setContentType(MediaType.TEXT_HTML_VALUE);
         response.getWriter().write("""
                 <!doctype html>
                 <html lang="zh-CN">
@@ -59,5 +67,9 @@ public class CsrfConfig {
                 </body>
                 </html>
                 """);
+    }
+
+    private boolean isJsonClient(String uri) {
+        return uri != null && (uri.startsWith("/api/") || uri.equals("/admin/upload"));
     }
 }

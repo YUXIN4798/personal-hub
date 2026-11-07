@@ -12,67 +12,85 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.ResponseBody;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** 统一错误形状：浏览器拿站点错误页，接口拿 JSON 包络；状态码按真实状态映射。 */
+/**
+ * 统一错误形状：按请求路径判定，/api/** 一律 JSON，其余走站点错误页。
+ * 不依赖 Accept 头，避免浏览器或代理的 Accept 把接口错误变成 HTML。
+ */
 @Controller
 public class SiteErrorController implements ErrorController {
 
     private static final Logger log = LoggerFactory.getLogger(SiteErrorController.class);
 
-    @RequestMapping(value = "/error", produces = MediaType.TEXT_HTML_VALUE)
-    public String htmlError(HttpServletRequest request, HttpServletResponse response, Model model) {
+    @RequestMapping("/error")
+    public Object error(HttpServletRequest request, HttpServletResponse response, Model model) {
         int status = statusOf(request);
         String uri = (String) request.getAttribute(RequestDispatcher.ERROR_REQUEST_URI);
         response.setStatus(status);
+
         if (status >= 500) {
-            log.error("页面错误 status={} uri={}", status, uri);
+            log.error("请求错误 status={} uri={}", status, uri);
         } else {
-            log.warn("页面错误 status={} uri={}", status, uri);
+            log.warn("请求错误 status={} uri={}", status, uri);
         }
+
+        if (isApi(uri)) {
+            return ResponseEntity.status(status).contentType(MediaType.APPLICATION_JSON).body(jsonBody(status));
+        }
+
         model.addAttribute("message", messageFor(status));
-        if (status == HttpStatus.BAD_REQUEST.value()) {
-            return "error/400";
-        }
-        if (status == HttpStatus.NOT_FOUND.value()) {
-            return "error/404";
-        }
-        return "error/500";
+        model.addAttribute("status", status);
+        return viewFor(status);
     }
 
-    @RequestMapping("/error")
-    @ResponseBody
-    public ResponseEntity<Map<String, Object>> jsonError(HttpServletRequest request) {
-        int status = statusOf(request);
-        String uri = (String) request.getAttribute(RequestDispatcher.ERROR_REQUEST_URI);
-        String code = switch (status) {
-            case 400 -> "BAD_REQUEST";
-            case 403 -> "FORBIDDEN";
-            case 404 -> "NOT_FOUND";
-            default -> status >= 500 ? "INTERNAL_ERROR" : "REQUEST_ERROR";
-        };
-        if (status >= 500) {
-            log.error("接口错误 status={} uri={}", status, uri);
-        } else {
-            log.warn("接口错误 status={} uri={}", status, uri);
-        }
+    private boolean isApi(String uri) {
+        return uri != null && uri.startsWith("/api/");
+    }
+
+    private Map<String, Object> jsonBody(int status) {
         Map<String, Object> error = new LinkedHashMap<>();
-        error.put("code", code);
+        error.put("code", codeFor(status));
         error.put("message", messageFor(status));
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("ok", false);
         body.put("error", error);
-        return ResponseEntity.status(status).contentType(MediaType.APPLICATION_JSON).body(body);
+        return body;
+    }
+
+    private String codeFor(int status) {
+        return switch (status) {
+            case 400 -> "BAD_REQUEST";
+            case 401 -> "UNAUTHORIZED";
+            case 403 -> "FORBIDDEN";
+            case 404 -> "NOT_FOUND";
+            case 405 -> "METHOD_NOT_ALLOWED";
+            case 413 -> "PAYLOAD_TOO_LARGE";
+            case 415 -> "UNSUPPORTED_MEDIA_TYPE";
+            default -> status >= 500 ? "INTERNAL_ERROR" : "REQUEST_ERROR";
+        };
+    }
+
+    private String viewFor(int status) {
+        return switch (status) {
+            case 400 -> "error/400";
+            case 404 -> "error/404";
+            case 413 -> "error/413";
+            default -> status >= 500 ? "error/500" : "error/4xx";
+        };
     }
 
     private String messageFor(int status) {
         return switch (status) {
             case 400 -> "请求参数不正确，请检查后重试。";
+            case 401 -> "登录状态已失效，请重新登录。";
             case 403 -> "没有权限访问该内容。";
             case 404 -> "页面不存在或已被移除。";
+            case 405 -> "该请求方式不被支持。";
+            case 413 -> "上传内容过大，请压缩后重试。";
+            case 415 -> "不支持的请求格式。";
             default -> status >= 500 ? "系统暂时无法处理请求，请稍后再试。" : "请求无法完成。";
         };
     }

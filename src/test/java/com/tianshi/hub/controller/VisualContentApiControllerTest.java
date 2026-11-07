@@ -1,6 +1,7 @@
 package com.tianshi.hub.controller;
 
 import com.tianshi.hub.entity.Film;
+import com.tianshi.hub.exception.ApiExceptionHandler;
 import com.tianshi.hub.entity.World;
 import com.tianshi.hub.service.VisualContentService;
 import org.junit.jupiter.api.Test;
@@ -85,11 +86,12 @@ class VisualContentApiControllerTest {
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.ok").value(false))
                 .andExpect(jsonPath("$.error.code").value("INTERNAL_ERROR"))
-                .andExpect(jsonPath("$.error.message").value("内容暂时无法加载，请稍后再试。"));
+                .andExpect(jsonPath("$.error.message").value("服务暂时不可用，请稍后再试。"));
     }
 
     private MockMvc mockMvc() {
         return MockMvcBuilders.standaloneSetup(new VisualContentApiController(service))
+                .setControllerAdvice(new ApiExceptionHandler())
                 .setMessageConverters(new MappingJackson2HttpMessageConverter())
                 .build();
     }

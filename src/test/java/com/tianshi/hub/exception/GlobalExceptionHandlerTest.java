@@ -16,7 +16,7 @@ class GlobalExceptionHandlerTest {
 
         String view = handler.handleMaxUploadSizeExceeded(new MaxUploadSizeExceededException(1024), model);
 
-        assertThat(view).isEqualTo("error/400");
+        assertThat(view).isEqualTo("error/413");
         assertThat(model.getAttribute("message")).isEqualTo("文件过大，请上传不超过 5MB 的文件。");
     }
 
