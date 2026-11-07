@@ -32,7 +32,8 @@ public class CsrfConfig {
 
         FilterRegistrationBean<CsrfFilter> registration = new FilterRegistrationBean<>(filter);
         registration.setName("csrfFilter");
-        registration.addUrlPatterns("/*");
+        // /api 目前只读，CSRF 只保护后台；这样 API 的 405 不会被 403 抢先
+        registration.addUrlPatterns("/admin/*");
         registration.setDispatcherTypes(EnumSet.of(DispatcherType.REQUEST));
         registration.setOrder(0);
         return registration;
@@ -46,8 +47,7 @@ public class CsrfConfig {
     ) throws IOException {
         response.setStatus(HttpServletResponse.SC_FORBIDDEN);
         response.setCharacterEncoding("UTF-8");
-        String uri = request.getRequestURI();
-        if (isJsonClient(uri)) {
+        if (RequestPaths.isUpload(request)) {
             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
             response.getWriter().write(
                     "{\"ok\":false,\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"表单已过期，请刷新页面后重试。\"}}");
@@ -67,10 +67,5 @@ public class CsrfConfig {
                 </body>
                 </html>
                 """);
-    }
-
-    private boolean isJsonClient(String uri) {
-        return uri != null
-                && (uri.equals("/api") || uri.startsWith("/api/") || uri.equals("/admin/upload"));
     }
 }

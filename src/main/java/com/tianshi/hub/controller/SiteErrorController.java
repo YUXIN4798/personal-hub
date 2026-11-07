@@ -1,5 +1,6 @@
 package com.tianshi.hub.controller;
 
+import com.tianshi.hub.config.RequestPaths;
 import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -37,17 +38,13 @@ public class SiteErrorController implements ErrorController {
             log.warn("请求错误 status={} uri={}", status, uri);
         }
 
-        if (isApi(uri)) {
+        if (RequestPaths.isApi(uri)) {
             return ResponseEntity.status(status).contentType(MediaType.APPLICATION_JSON).body(jsonBody(status));
         }
 
         model.addAttribute("message", messageFor(status));
         model.addAttribute("status", status);
         return viewFor(status);
-    }
-
-    private boolean isApi(String uri) {
-        return uri != null && (uri.equals("/api") || uri.startsWith("/api/"));
     }
 
     private Map<String, Object> jsonBody(int status) {

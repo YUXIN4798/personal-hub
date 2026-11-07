@@ -35,9 +35,8 @@ public class UploadSizeExceptionResolver implements HandlerExceptionResolver {
         if (!(exception instanceof MaxUploadSizeExceededException)) {
             return null;
         }
-        String uri = request.getRequestURI();
-        boolean jsonClient = uri != null
-                && (uri.equals("/admin/upload") || uri.equals("/api") || uri.startsWith("/api/"));
+        boolean jsonClient = RequestPaths.isUpload(request)
+                || RequestPaths.isApi(RequestPaths.currentPath(request));
         try {
             if (jsonClient) {
                 response.setStatus(HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE);

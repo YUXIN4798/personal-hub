@@ -50,11 +50,12 @@ class AdminUploadSizeIntegrationTest {
 
         String boundary = "----mila" + System.nanoTime();
         // 3MB：超过 Tomcat 默认 2MB swallow 上限，能真正复现「空 413」
-        byte[] payload = multipart(boundary, new byte[3 * 1024 * 1024]);
+        byte[] payload = multipart(boundary, token, new byte[3 * 1024 * 1024]);
 
         HttpResponse<String> response = client.send(
                 HttpRequest.newBuilder(URI.create(baseUrl() + "/admin/upload"))
                         .header("Content-Type", "multipart/form-data; boundary=" + boundary)
+                        // multipart 表单字段在 CsrfFilter 阶段读不到，页面与测试都走请求头
                         .header("X-CSRF-TOKEN", token)
                         .POST(HttpRequest.BodyPublishers.ofByteArray(payload))
                         .build(),
@@ -77,17 +78,27 @@ class AdminUploadSizeIntegrationTest {
         return matcher.find() ? matcher.group(1) : "";
     }
 
-    private byte[] multipart(String boundary, byte[] content) {
+    /** 表单字段 _csrf 一并保留（与页面一致），实际校验走请求头。 */
+    private byte[] multipart(String boundary, String token, byte[] content) {
+        String csrf = "--" + boundary + "\r\n"
+                + "Content-Disposition: form-data; name=\"_csrf\"\r\n\r\n"
+                + token + "\r\n";
         String head = "--" + boundary + "\r\n"
                 + "Content-Disposition: form-data; name=\"file\"; filename=\"big.png\"\r\n"
                 + "Content-Type: image/png\r\n\r\n";
         String tail = "\r\n--" + boundary + "--\r\n";
+        byte[] csrfBytes = csrf.getBytes(StandardCharsets.UTF_8);
         byte[] headBytes = head.getBytes(StandardCharsets.UTF_8);
         byte[] tailBytes = tail.getBytes(StandardCharsets.UTF_8);
-        byte[] body = new byte[headBytes.length + content.length + tailBytes.length];
-        System.arraycopy(headBytes, 0, body, 0, headBytes.length);
-        System.arraycopy(content, 0, body, headBytes.length, content.length);
-        System.arraycopy(tailBytes, 0, body, headBytes.length + content.length, tailBytes.length);
+        byte[] body = new byte[csrfBytes.length + headBytes.length + content.length + tailBytes.length];
+        int offset = 0;
+        System.arraycopy(csrfBytes, 0, body, offset, csrfBytes.length);
+        offset += csrfBytes.length;
+        System.arraycopy(headBytes, 0, body, offset, headBytes.length);
+        offset += headBytes.length;
+        System.arraycopy(content, 0, body, offset, content.length);
+        offset += content.length;
+        System.arraycopy(tailBytes, 0, body, offset, tailBytes.length);
         return body;
     }
 }

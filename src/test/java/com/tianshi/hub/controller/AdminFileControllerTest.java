@@ -33,6 +33,7 @@ class AdminFileControllerTest {
         mockMvc.perform(multipart("/admin/upload").file(file))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(APPLICATION_JSON))
+                .andExpect(jsonPath("$.ok").value(true))
                 .andExpect(jsonPath("$.url", startsWith("/uploads/")));
     }
 

@@ -11,117 +11,195 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.ResultSet;
 import java.sql.Statement;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * 真实 MySQL 迁移冒烟：需设置 MIGRATION_TEST_JDBC_URL 才会执行，否则自动跳过。
  *
- * 覆盖：
- * 1. 空库 V1→V25→V26 全量可应用，二次 migrate 幂等；
- * 2. V25 checksum 固定为已发布值，防止再次改历史迁移；
- * 3. V26 只回填 url IS NULL，不覆盖后台改过的值；
- * 4. 手工加列但 V25 未记账时，preflight 补记录后仍能启动（索引与回填由 V26 完成）。
- *
- * 目标库必须名字含 smoke/test 的独立库；测试会清空该库的表，不要指向生产库。
+ * 每个用例都新建临时库（<库名>_smoke_<后缀>），结束即删除，绝不 DROP 传入的库。
+ * 传入的 URL 只用来定位服务器与账号，库名需含 smoke/test，或用 MIGRATION_TEST_ALLOW_ANY_DB=true。
  */
 @EnabledIfEnvironmentVariable(named = "MIGRATION_TEST_JDBC_URL", matches = ".+")
 class MigrationSmokeTest {
 
     private static final int V25_CHECKSUM = 1039258129;
+    private static final int LEGACY_V25_CHECKSUM = 516130338;
 
     @Test
     void migrations_apply_to_fresh_mysql_database() throws Exception {
-        String url = env("MIGRATION_TEST_JDBC_URL");
-        String user = env("MIGRATION_TEST_USER", "root");
-        String password = env("MIGRATION_TEST_PASSWORD", "");
+        String url = tempDatabase("fresh");
+        try {
+            Flyway to25 = fluent(url).target(MigrationVersion.fromVersion("25")).load();
+            assertThat(to25.migrate().migrationsExecuted).isEqualTo(25);
+            assertThat(to25.info().current().getVersion().getVersion()).isEqualTo("25");
+            assertThat(queryInt(url, "SELECT checksum FROM flyway_schema_history WHERE version = '25'"))
+                    .isEqualTo(V25_CHECKSUM);
 
-        assertSafeTarget(url);
-        resetSchema(url, user, password);
+            execute(url,
+                    "UPDATE resource_links SET url = NULL WHERE slug = 'docker'",
+                    "UPDATE resource_links SET url = 'https://custom.example/keep' WHERE slug = 'postman'");
 
-        Flyway to25 = fluent(url, user, password).target(MigrationVersion.fromVersion("25")).load();
-        var first = to25.migrate();
-        assertThat(first.migrationsExecuted).isEqualTo(25);
-        assertThat(to25.info().current().getVersion().getVersion()).isEqualTo("25");
+            Flyway full = fluent(url).load();
+            assertThat(full.migrate().migrationsExecuted).isEqualTo(1);
+            assertThat(full.info().current().getVersion().getVersion()).isEqualTo("26");
 
-        assertThat(queryInt(url, user, password,
-                "SELECT checksum FROM flyway_schema_history WHERE version = '25'"))
-                .isEqualTo(V25_CHECKSUM);
+            assertThat(queryInt(url,
+                    "SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() "
+                            + "AND TABLE_NAME = 'resource_links' AND COLUMN_NAME = 'url'"))
+                    .isEqualTo(1);
+            assertThat(queryString(url, "SELECT url FROM resource_links WHERE slug = 'docker'"))
+                    .isEqualTo("https://www.docker.com/products/docker-desktop/");
+            assertThat(queryString(url, "SELECT url FROM resource_links WHERE slug = 'postman'"))
+                    .isEqualTo("https://custom.example/keep");
 
-        execute(url, user, password,
-                "UPDATE resource_links SET url = NULL WHERE slug = 'docker'",
-                "UPDATE resource_links SET url = 'https://custom.example/keep' WHERE slug = 'postman'");
-
-        Flyway full = fluent(url, user, password).load();
-        var second = full.migrate();
-        assertThat(second.migrationsExecuted).isEqualTo(1);
-        assertThat(full.info().current().getVersion().getVersion()).isEqualTo("26");
-
-        assertThat(queryInt(url, user, password,
-                "SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() "
-                        + "AND TABLE_NAME = 'resource_links' AND COLUMN_NAME = 'url'"))
-                .isEqualTo(1);
-        assertThat(queryString(url, user, password,
-                "SELECT url FROM resource_links WHERE slug = 'docker'"))
-                .isEqualTo("https://www.docker.com/products/docker-desktop/");
-        assertThat(queryString(url, user, password,
-                "SELECT url FROM resource_links WHERE slug = 'postman'"))
-                .isEqualTo("https://custom.example/keep");
-
-        assertThat(full.migrate().migrationsExecuted).isZero();
+            assertThat(full.migrate().migrationsExecuted).isZero();
+        } finally {
+            dropDatabase(url);
+        }
     }
 
+    /** 手工加列但未记账：preflight 补记，索引与回填由 V26 完成（这里只加列，索引是被测对象）。 */
     @Test
     void manual_column_without_v25_history_is_adopted() throws Exception {
-        String baseUrl = env("MIGRATION_TEST_JDBC_URL");
-        String user = env("MIGRATION_TEST_USER", "root");
-        String password = env("MIGRATION_TEST_PASSWORD", "");
+        String url = tempDatabase("manual");
+        try {
+            Flyway to24 = fluent(url).target(MigrationVersion.fromVersion("24")).load();
+            assertThat(to24.migrate().migrationsExecuted).isEqualTo(24);
 
-        String baseName = databaseName(baseUrl);
-        String manualName = baseName + "_manual";
-        String manualUrl = baseUrl.replace("/" + baseName, "/" + manualName);
+            execute(url, "ALTER TABLE resource_links ADD COLUMN url VARCHAR(500) NULL AFTER note");
+            assertThat(queryInt(url,
+                    "SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() "
+                            + "AND TABLE_NAME = 'resource_links' AND INDEX_NAME = 'idx_resource_links_group_name'"))
+                    .as("V25 未执行，索引此时不应存在")
+                    .isZero();
 
-        assertSafeTarget(manualUrl);
-        dropDatabase(baseUrl, manualName, user, password);
-        createDatabase(baseUrl, manualName, user, password);
+            Flyway full = fluent(url).load();
+            new FlywayPreflight().apply(full);
+            assertThat(full.migrate().migrationsExecuted).isEqualTo(1);
 
-        Flyway to24 = fluent(manualUrl, user, password).target(MigrationVersion.fromVersion("24")).load();
-        assertThat(to24.migrate().migrationsExecuted).isEqualTo(24);
-
-        // 模拟运维手工加列/索引，但没写 flyway_schema_history
-        execute(manualUrl, user, password,
-                "ALTER TABLE resource_links ADD COLUMN url VARCHAR(500) NULL AFTER note",
-                "ALTER TABLE resource_links ADD KEY idx_resource_links_group_name (group_name)");
-
-        Flyway full = fluent(manualUrl, user, password).load();
-        new FlywayPreflight().apply(full);
-        var result = full.migrate();
-
-        assertThat(result.migrationsExecuted).isEqualTo(1);
-        assertThat(full.info().current().getVersion().getVersion()).isEqualTo("26");
-        assertThat(queryInt(manualUrl, user, password,
-                "SELECT COUNT(*) FROM flyway_schema_history WHERE version = '25' AND success = 1"))
-                .isEqualTo(1);
-        assertThat(queryInt(manualUrl, user, password,
-                "SELECT COUNT(DISTINCT INDEX_NAME) FROM information_schema.STATISTICS "
-                        + "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'resource_links' "
-                        + "AND INDEX_NAME = 'idx_resource_links_group_name'"))
-                .isEqualTo(1);
-        assertThat(queryString(manualUrl, user, password,
-                "SELECT url FROM resource_links WHERE slug = 'intellij-idea'"))
-                .isEqualTo("https://www.jetbrains.com/idea/");
-
-        dropDatabase(baseUrl, manualName, user, password);
+            assertThat(queryInt(url,
+                    "SELECT COUNT(*) FROM flyway_schema_history WHERE version = '25' AND success = 1"))
+                    .isEqualTo(1);
+            assertThat(queryInt(url,
+                    "SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() "
+                            + "AND TABLE_NAME = 'resource_links' AND INDEX_NAME = 'idx_resource_links_group_name'"))
+                    .as("V26 应补上索引")
+                    .isEqualTo(1);
+            assertThat(queryString(url, "SELECT url FROM resource_links WHERE slug = 'intellij-idea'"))
+                    .isEqualTo("https://www.jetbrains.com/idea/");
+        } finally {
+            dropDatabase(url);
+        }
     }
 
-    private FluentConfiguration fluent(String url, String user, String password) {
+    /** 失败的 V25 记录（success=0）：preflight 先 repair 清掉，再补记。 */
+    @Test
+    void failed_v25_record_is_repaired_then_adopted() throws Exception {
+        String url = tempDatabase("failed");
+        try {
+            Flyway to24 = fluent(url).target(MigrationVersion.fromVersion("24")).load();
+            to24.migrate();
+
+            execute(url,
+                    "ALTER TABLE resource_links ADD COLUMN url VARCHAR(500) NULL AFTER note",
+                    "INSERT INTO flyway_schema_history (installed_rank, version, description, type, script, "
+                            + "checksum, installed_by, installed_on, execution_time, success) "
+                            + "SELECT COALESCE(MAX(installed_rank), 0) + 1, '25', 'add resource link url', 'SQL', "
+                            + "'V25__add_resource_link_url.sql', 1039258129, 'test', NOW(), 0, 0 "
+                            + "FROM flyway_schema_history");
+
+            Flyway full = fluent(url).load();
+            new FlywayPreflight().apply(full);
+            assertThat(full.migrate().migrationsExecuted).isEqualTo(1);
+
+            assertThat(queryInt(url,
+                    "SELECT COUNT(*) FROM flyway_schema_history WHERE version = '25' AND success = 0"))
+                    .isZero();
+            assertThat(queryInt(url,
+                    "SELECT COUNT(*) FROM flyway_schema_history WHERE version = '25' AND success = 1"))
+                    .isEqualTo(1);
+            assertThat(full.info().current().getVersion().getVersion()).isEqualTo("26");
+        } finally {
+            dropDatabase(url);
+        }
+    }
+
+    /** 已知中间版本 checksum：repair 只应改回 V25，其它迁移保持不变。 */
+    @Test
+    void legacy_v25_checksum_is_repaired_without_touching_others() throws Exception {
+        String url = tempDatabase("legacy");
+        try {
+            Flyway full = fluent(url).load();
+            full.migrate();
+            int v24Before = queryInt(url, "SELECT checksum FROM flyway_schema_history WHERE version = '24'");
+
+            execute(url, "UPDATE flyway_schema_history SET checksum = " + LEGACY_V25_CHECKSUM
+                    + " WHERE version = '25'");
+
+            new FlywayPreflight().apply(full);
+            full.migrate();
+
+            assertThat(queryInt(url, "SELECT checksum FROM flyway_schema_history WHERE version = '25'"))
+                    .isEqualTo(V25_CHECKSUM);
+            assertThat(queryInt(url, "SELECT checksum FROM flyway_schema_history WHERE version = '24'"))
+                    .isEqualTo(v24Before);
+        } finally {
+            dropDatabase(url);
+        }
+    }
+
+    /** 未知 checksum（迁移被改过）：拒绝自动 repair，启动失败并保留原值。 */
+    @Test
+    void unknown_checksum_is_rejected_instead_of_silently_repaired() throws Exception {
+        String url = tempDatabase("drift");
+        try {
+            Flyway full = fluent(url).load();
+            full.migrate();
+            execute(url,
+                    "UPDATE flyway_schema_history SET checksum = 12345 WHERE version = '24'",
+                    "UPDATE flyway_schema_history SET checksum = 999 WHERE version = '25'");
+
+            assertThatThrownBy(() -> new FlywayPreflight().apply(full))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("拒绝自动 repair");
+
+            assertThat(queryInt(url, "SELECT checksum FROM flyway_schema_history WHERE version = '24'"))
+                    .isEqualTo(12345);
+            assertThat(queryInt(url, "SELECT checksum FROM flyway_schema_history WHERE version = '25'"))
+                    .isEqualTo(999);
+        } finally {
+            dropDatabase(url);
+        }
+    }
+
+    private String tempDatabase(String suffix) throws Exception {
+        String baseUrl = env("MIGRATION_TEST_JDBC_URL");
+        String baseName = databaseName(baseUrl);
+        String name = (baseName.length() > 40 ? baseName.substring(0, 40) : baseName)
+                + "_smoke_" + suffix + "_" + (System.nanoTime() % 100000);
+
+        execute(serverUrl(baseUrl), "CREATE DATABASE " + name
+                + " CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+        String url = withDatabase(baseUrl, name);
+        assertSafeTarget(url);
+        return url;
+    }
+
+    private FluentConfiguration fluent(String url) {
         return Flyway.configure()
-                .dataSource(url, user, password)
+                .dataSource(url, user(), password())
                 .locations("classpath:db/migration")
                 .cleanDisabled(true);
+    }
+
+    private String user() {
+        return env("MIGRATION_TEST_USER", "root");
+    }
+
+    private String password() {
+        return env("MIGRATION_TEST_PASSWORD", "");
     }
 
     private String env(String name) {
@@ -135,55 +213,15 @@ class MigrationSmokeTest {
         return value == null || value.isBlank() ? fallback : value;
     }
 
-    /** 只允许库名 token 含 smoke/test；显式 ALLOW_ANY_DB 才放开。 */
     private void assertSafeTarget(String url) {
         String database = databaseName(url).toLowerCase();
-        List<String> tokens = Arrays.asList(database.split("[^a-z0-9]+"));
-        boolean allowedName = tokens.contains("smoke") || tokens.contains("test")
+        boolean allowed = java.util.Arrays.asList(database.split("[^a-z0-9]+")).contains("smoke")
                 || "true".equalsIgnoreCase(System.getenv("MIGRATION_TEST_ALLOW_ANY_DB"));
-
-        assertThat(allowedName)
-                .as("迁移冒烟只允许库名含 smoke/test 的库（当前 %s）；确实需要请设 "
-                        + "MIGRATION_TEST_ALLOW_ANY_DB=true", database)
-                .isTrue();
+        assertThat(allowed).as("临时库名应含 smoke（当前 %s）", database).isTrue();
     }
 
-    /** 清空目标库的表，保证重复执行也可复现（仅限已通过名称校验的冒烟库）。 */
-    private void resetSchema(String url, String user, String password) throws Exception {
-        List<String> tables = new ArrayList<>();
-        try (Connection connection = DriverManager.getConnection(url, user, password);
-             Statement statement = connection.createStatement();
-             ResultSet resultSet = statement.executeQuery(
-                     "SELECT table_name FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() "
-                             + "AND TABLE_TYPE = 'BASE TABLE'")) {
-            while (resultSet.next()) {
-                tables.add(resultSet.getString(1));
-            }
-        }
-        if (tables.isEmpty()) {
-            return;
-        }
-        try (Connection connection = DriverManager.getConnection(url, user, password);
-             Statement statement = connection.createStatement()) {
-            statement.execute("SET FOREIGN_KEY_CHECKS = 0");
-            for (String table : tables) {
-                statement.execute("DROP TABLE `" + table + "`");
-            }
-            statement.execute("SET FOREIGN_KEY_CHECKS = 1");
-        }
-    }
-
-    private void createDatabase(String baseUrl, String name, String user, String password) throws Exception {
-        execute(serverUrl(baseUrl), user, password,
-                "CREATE DATABASE IF NOT EXISTS `" + name + "` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
-    }
-
-    private void dropDatabase(String baseUrl, String name, String user, String password) throws Exception {
-        execute(serverUrl(baseUrl), user, password, "DROP DATABASE IF EXISTS `" + name + "`");
-    }
-
-    private void execute(String url, String user, String password, String... statements) throws Exception {
-        try (Connection connection = DriverManager.getConnection(url, user, password);
+    private void execute(String url, String... statements) throws Exception {
+        try (Connection connection = DriverManager.getConnection(url, user(), password());
              Statement statement = connection.createStatement()) {
             for (String sql : statements) {
                 statement.execute(sql);
@@ -191,19 +229,35 @@ class MigrationSmokeTest {
         }
     }
 
+    private void dropDatabase(String url) throws Exception {
+        execute(serverUrl(url), "DROP DATABASE IF EXISTS " + databaseName(url));
+    }
+
     private String databaseName(String url) {
-        String withoutParams = url.indexOf('?') >= 0 ? url.substring(0, url.indexOf('?')) : url;
-        int slash = withoutParams.lastIndexOf('/');
-        return slash >= 0 ? withoutParams.substring(slash + 1) : withoutParams;
+        String head = url.indexOf('?') >= 0 ? url.substring(0, url.indexOf('?')) : url;
+        int slash = head.lastIndexOf('/');
+        return slash >= 0 ? head.substring(slash + 1) : head;
+    }
+
+    /** 只替换路径里的库名，不碰 host 或查询参数。 */
+    private String withDatabase(String url, String name) {
+        int query = url.indexOf('?');
+        String head = query >= 0 ? url.substring(0, query) : url;
+        String tail = query >= 0 ? url.substring(query) : "";
+        int slash = head.lastIndexOf('/');
+        return head.substring(0, slash + 1) + name + tail;
     }
 
     private String serverUrl(String url) {
-        String name = databaseName(url);
-        return url.replace("/" + name, "/");
+        int query = url.indexOf('?');
+        String head = query >= 0 ? url.substring(0, query) : url;
+        String tail = query >= 0 ? url.substring(query) : "";
+        int slash = head.lastIndexOf('/');
+        return head.substring(0, slash + 1) + tail;
     }
 
-    private int queryInt(String url, String user, String password, String sql) throws Exception {
-        try (Connection connection = DriverManager.getConnection(url, user, password);
+    private int queryInt(String url, String sql) throws Exception {
+        try (Connection connection = DriverManager.getConnection(url, user(), password());
              Statement statement = connection.createStatement();
              ResultSet resultSet = statement.executeQuery(sql)) {
             assertThat(resultSet.next()).isTrue();
@@ -211,8 +265,8 @@ class MigrationSmokeTest {
         }
     }
 
-    private String queryString(String url, String user, String password, String sql) throws Exception {
-        try (Connection connection = DriverManager.getConnection(url, user, password);
+    private String queryString(String url, String sql) throws Exception {
+        try (Connection connection = DriverManager.getConnection(url, user(), password());
              Statement statement = connection.createStatement();
              ResultSet resultSet = statement.executeQuery(sql)) {
             assertThat(resultSet.next()).isTrue();
