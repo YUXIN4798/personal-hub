@@ -22,5 +22,5 @@ public class ResourceLinkApiController {
     public record ApiResponse<T>(boolean ok,T data){}
     public record ApiError(boolean ok,ApiErrorBody error){}
     public record ApiErrorBody(String code,String message){}
-    public record ResourceLinkDto(String group,String name,String note){static ResourceLinkDto from(ResourceLink v){return new ResourceLinkDto(v.getGroupName(),v.getName(),v.getNote());}}
+    public record ResourceLinkDto(String group,String name,String note,String url){static ResourceLinkDto from(ResourceLink v){return new ResourceLinkDto(v.getGroupName(),v.getName(),v.getNote(),v.getUrl());}}
 }
