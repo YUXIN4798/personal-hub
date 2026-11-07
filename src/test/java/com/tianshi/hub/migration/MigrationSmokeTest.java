@@ -94,7 +94,7 @@ class MigrationSmokeTest {
         }
     }
 
-    /** 失败的 V25 记录（success=0）：preflight 先 repair 清掉，再补记。 */
+    /** 失败的 V25 记录（success=0）：preflight 只删除这一行，再补记。 */
     @Test
     void failed_v25_record_is_repaired_then_adopted() throws Exception {
         String url = tempDatabase("failed");
@@ -154,7 +154,7 @@ class MigrationSmokeTest {
         }
     }
 
-    /** 未知 checksum（迁移被改过）：拒绝自动 repair，启动失败并保留原值。 */
+    /** 未知 checksum（迁移被改过）：拒绝自动修复，启动失败并保留原值。 */
     @Test
     void unknown_checksum_is_rejected_instead_of_silently_repaired() throws Exception {
         String url = tempDatabase("drift");

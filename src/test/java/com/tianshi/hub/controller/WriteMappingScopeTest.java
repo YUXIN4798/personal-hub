@@ -32,14 +32,20 @@ class WriteMappingScopeTest {
         for (var entry : handlerMapping.getHandlerMethods().entrySet()) {
             RequestMappingInfo info = entry.getKey();
             Set<RequestMethod> methods = info.getMethodsCondition().getMethods();
-            boolean writes = methods.stream().anyMatch(method -> method != RequestMethod.GET
-                    && method != RequestMethod.HEAD
-                    && method != RequestMethod.OPTIONS);
+            // 没有 methods 条件等于接受所有方法（含 POST），必须按可写处理
+            boolean writes = methods.isEmpty() || methods.stream().anyMatch(method ->
+                    method != RequestMethod.GET
+                            && method != RequestMethod.HEAD
+                            && method != RequestMethod.OPTIONS);
             if (!writes) {
                 continue;
             }
             for (String pattern : info.getPatternValues()) {
-                if (!pattern.startsWith("/admin")) {
+                if ("/error".equals(pattern)) {
+                    continue;
+                }
+                // 必须精确到 /admin/，/administrator/** 不受 CSRF 保护
+                if (!pattern.startsWith("/admin/")) {
                     violations.add(methods + " " + pattern);
                 }
             }

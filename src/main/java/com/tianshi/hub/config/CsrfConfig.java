@@ -50,10 +50,12 @@ public class CsrfConfig {
         if (RequestPaths.isUpload(request)) {
             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
             response.getWriter().write(
-                    "{\"ok\":false,\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"表单已过期，请刷新页面后重试。\"}}");
+                    "{\"ok\":false,\"error\":{\"code\":\"FORBIDDEN\","
+                            + "\"message\":\"表单已过期或文件超过大小限制，请刷新页面后重试。\"}}");
             return;
         }
         response.setContentType(MediaType.TEXT_HTML_VALUE);
+        String loginPath = request.getContextPath() + "/admin/login";
         response.getWriter().write("""
                 <!doctype html>
                 <html lang="zh-CN">
@@ -61,11 +63,11 @@ public class CsrfConfig {
                 <body>
                 <main style="font-family: sans-serif; max-width: 40rem; margin: 12vh auto; line-height: 1.8;">
                 <h1>表单已过期</h1>
-                <p>请返回上一页刷新后重新提交。</p>
-                <a href="/admin/login">返回后台登录</a>
+                <p>表单已过期，或文件超过大小限制。请返回上一页刷新后重新提交。</p>
+                <a href="%s">返回后台登录</a>
                 </main>
                 </body>
                 </html>
-                """);
+                """.formatted(loginPath));
     }
 }
