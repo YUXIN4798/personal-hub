@@ -48,7 +48,9 @@ class SearchApiControllerTest {
         when(searchService.search("spring")).thenReturn(new SearchService.SearchResults(
                 List.of(project),
                 List.of(post),
-                List.of(resource)
+                List.of(resource),
+                List.of(),
+                List.of()
         ));
 
         mockMvc().perform(get("/api/search").param("q", " spring "))
@@ -79,7 +81,7 @@ class SearchApiControllerTest {
     @Test
     void search_超长查询_截断后调用服务() throws Exception {
         String query = "x".repeat(51);
-        when(searchService.search(anyString())).thenReturn(new SearchService.SearchResults(List.of(), List.of(), List.of()));
+        when(searchService.search(anyString())).thenReturn(new SearchService.SearchResults(List.of(), List.of(), List.of(), List.of(), List.of()));
 
         mockMvc().perform(get("/api/search").param("q", query))
                 .andExpect(status().isOk())

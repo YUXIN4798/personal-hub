@@ -1,8 +1,10 @@
 package com.tianshi.hub.service;
 
 import com.tianshi.hub.repository.PostRepository;
+import com.tianshi.hub.repository.PromptRepository;
 import com.tianshi.hub.repository.ProjectRepository;
 import com.tianshi.hub.repository.ResourceRepository;
+import com.tianshi.hub.repository.WorkRepository;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,15 +18,21 @@ public class SearchServiceImpl implements SearchService {
     private final ProjectRepository projectRepository;
     private final PostRepository postRepository;
     private final ResourceRepository resourceRepository;
+    private final WorkRepository workRepository;
+    private final PromptRepository promptRepository;
 
     public SearchServiceImpl(
             ProjectRepository projectRepository,
             PostRepository postRepository,
-            ResourceRepository resourceRepository
+            ResourceRepository resourceRepository,
+            WorkRepository workRepository,
+            PromptRepository promptRepository
     ) {
         this.projectRepository = projectRepository;
         this.postRepository = postRepository;
         this.resourceRepository = resourceRepository;
+        this.workRepository = workRepository;
+        this.promptRepository = promptRepository;
     }
 
     @Override
@@ -34,7 +42,9 @@ public class SearchServiceImpl implements SearchService {
         return new SearchResults(
                 projectRepository.search(escapedQuery, limit),
                 postRepository.search(escapedQuery, limit),
-                resourceRepository.search(escapedQuery, limit)
+                resourceRepository.search(escapedQuery, limit),
+                workRepository.search(escapedQuery, limit),
+                promptRepository.search(escapedQuery, limit)
         );
     }
 

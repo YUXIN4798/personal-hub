@@ -36,7 +36,7 @@ class SearchControllerTest {
 
     @Test
     void search_正常查询_返回结果页并传递查询词() throws Exception {
-        when(searchService.search("spring")).thenReturn(new SearchService.SearchResults(List.of(), List.of(), List.of()));
+        when(searchService.search("spring")).thenReturn(new SearchService.SearchResults(List.of(), List.of(), List.of(), List.of(), List.of()));
 
         resultMockMvc().perform(get("/search").param("q", " spring "))
                 .andExpect(status().isOk())
@@ -49,7 +49,7 @@ class SearchControllerTest {
     @Test
     void search_超长查询_截断到50字符() throws Exception {
         String query = "x".repeat(51);
-        when(searchService.search(anyString())).thenReturn(new SearchService.SearchResults(List.of(), List.of(), List.of()));
+        when(searchService.search(anyString())).thenReturn(new SearchService.SearchResults(List.of(), List.of(), List.of(), List.of(), List.of()));
 
         resultMockMvc().perform(get("/search").param("q", query))
                 .andExpect(status().isOk())
