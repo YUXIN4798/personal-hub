@@ -63,9 +63,12 @@
                     const contentType = response.headers.get('content-type') || '';
                     const payload = contentType.includes('application/json')
                         ? await response.json()
-                        : { error: '上传失败' };
+                        : {};
+                    const message = typeof payload.error === 'string'
+                        ? payload.error
+                        : payload.error && payload.error.message;
                     if (!response.ok) {
-                        alert(payload.error || '上传失败');
+                        alert(message || '上传失败');
                         return;
                     }
                     window.location.reload();

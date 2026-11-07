@@ -1,0 +1,92 @@
+package com.tianshi.hub.controller;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.test.context.ActiveProfiles;
+
+import java.net.CookieManager;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * 真实 multipart 请求：确认超过大小限制时返回 JSON 413，而不是空响应。
+ * 走真实 Tomcat + CSRF 过滤器，避免以前「直接调用 handler」造成的假通过。
+ */
+@SpringBootTest(
+        webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = {
+                "spring.servlet.multipart.max-file-size=1KB",
+                "spring.servlet.multipart.max-request-size=2KB"
+        })
+@ActiveProfiles("test")
+class AdminUploadSizeIntegrationTest {
+
+    private static final Pattern CSRF_INPUT =
+            Pattern.compile("<input[^>]*name=\"_csrf\"[^>]*value=\"([^\"]+)\"");
+
+    @LocalServerPort
+    private int port;
+
+    @Test
+    void oversizedUpload_returnsJson413() throws Exception {
+        CookieManager cookies = new CookieManager();
+        HttpClient client = HttpClient.newBuilder().cookieHandler(cookies).build();
+
+        HttpResponse<String> loginPage = client.send(
+                HttpRequest.newBuilder(URI.create(baseUrl() + "/admin/login")).GET().build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(loginPage.statusCode()).isEqualTo(200);
+
+        String token = csrfToken(loginPage.body());
+        assertThat(token).as("登录页应渲染 CSRF token").isNotBlank();
+
+        String boundary = "----mila" + System.nanoTime();
+        byte[] payload = multipart(boundary, new byte[4096]);
+
+        HttpResponse<String> response = client.send(
+                HttpRequest.newBuilder(URI.create(baseUrl() + "/admin/upload"))
+                        .header("Content-Type", "multipart/form-data; boundary=" + boundary)
+                        .header("X-CSRF-TOKEN", token)
+                        .POST(HttpRequest.BodyPublishers.ofByteArray(payload))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+
+        assertThat(response.statusCode()).isEqualTo(413);
+        assertThat(response.headers().firstValue("content-type").orElse(""))
+                .contains("application/json");
+        assertThat(response.body())
+                .contains("PAYLOAD_TOO_LARGE")
+                .contains("上传内容过大");
+    }
+
+    private String baseUrl() {
+        return "http://127.0.0.1:" + port;
+    }
+
+    private String csrfToken(String html) {
+        Matcher matcher = CSRF_INPUT.matcher(html);
+        return matcher.find() ? matcher.group(1) : "";
+    }
+
+    private byte[] multipart(String boundary, byte[] content) {
+        String head = "--" + boundary + "\r\n"
+                + "Content-Disposition: form-data; name=\"file\"; filename=\"big.png\"\r\n"
+                + "Content-Type: image/png\r\n\r\n";
+        String tail = "\r\n--" + boundary + "--\r\n";
+        byte[] headBytes = head.getBytes(StandardCharsets.UTF_8);
+        byte[] tailBytes = tail.getBytes(StandardCharsets.UTF_8);
+        byte[] body = new byte[headBytes.length + content.length + tailBytes.length];
+        System.arraycopy(headBytes, 0, body, 0, headBytes.length);
+        System.arraycopy(content, 0, body, headBytes.length, content.length);
+        System.arraycopy(tailBytes, 0, body, headBytes.length + content.length, tailBytes.length);
+        return body;
+    }
+}

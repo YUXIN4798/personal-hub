@@ -12,9 +12,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.ResponseBody;
-import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.LinkedHashMap;
@@ -38,26 +35,27 @@ public class AdminFileController {
     }
 
     @PostMapping(value = "/upload", produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<Map<String, String>> upload(@RequestParam("file") MultipartFile file) {
+    public ResponseEntity<Map<String, Object>> upload(@RequestParam("file") MultipartFile file) {
         try {
             String url = fileStorageService.store(file);
-            return ResponseEntity.ok(Map.of("url", url));
+            Map<String, Object> body = new LinkedHashMap<>();
+            body.put("ok", true);
+            body.put("url", url);
+            return ResponseEntity.ok(body);
         } catch (FileStorageException exception) {
-            return ResponseEntity.badRequest().body(Map.of("error", exception.getMessage()));
+            return error(HttpStatus.BAD_REQUEST, "INVALID_FILE", exception.getMessage());
         }
     }
 
-    /** 上传接口按 JSON 契约回 413，不让它掉进 Thymeleaf 错误页。 */
-    @ExceptionHandler(MaxUploadSizeExceededException.class)
-    @ResponseBody
-    public ResponseEntity<Map<String, Object>> uploadTooLarge(MaxUploadSizeExceededException exception) {
+    /** 成功 {ok,url}，失败 {ok:false,error:{code,message}}，与 CSRF/413 保持同一包络。 */
+    private ResponseEntity<Map<String, Object>> error(HttpStatus status, String code, String message) {
         Map<String, Object> error = new LinkedHashMap<>();
-        error.put("code", "PAYLOAD_TOO_LARGE");
-        error.put("message", "上传内容过大，请压缩后重试。");
+        error.put("code", code);
+        error.put("message", message);
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("ok", false);
         body.put("error", error);
-        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(body);
+        return ResponseEntity.status(status).body(body);
     }
 
     @PostMapping("/files/{name}/delete")

@@ -8,11 +8,9 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.util.unit.DataSize;
-import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import java.nio.file.Path;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.startsWith;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
@@ -46,20 +44,9 @@ class AdminFileControllerTest {
         mockMvc.perform(multipart("/admin/upload").file(file))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentTypeCompatibleWith(APPLICATION_JSON))
-                .andExpect(jsonPath("$.error", containsString("不支持的文件类型")));
-    }
-
-    @Test
-    void upload_超过大小限制_返回413JSON而不是错误页() {
-        AdminFileController controller = new AdminFileController(fileStorageService());
-
-        var response = controller.uploadTooLarge(new MaxUploadSizeExceededException(6 * 1024 * 1024));
-
-        assertThat(response.getStatusCode().value()).isEqualTo(413);
-        assertThat(response.getBody()).containsEntry("ok", false);
-        assertThat(response.getBody().get("error").toString())
-                .contains("PAYLOAD_TOO_LARGE")
-                .contains("上传内容过大");
+                .andExpect(jsonPath("$.ok").value(false))
+                .andExpect(jsonPath("$.error.code").value("INVALID_FILE"))
+                .andExpect(jsonPath("$.error.message", containsString("不支持的文件类型")));
     }
 
     private MockMvc mockMvc() {

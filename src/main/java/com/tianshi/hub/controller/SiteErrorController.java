@@ -47,7 +47,7 @@ public class SiteErrorController implements ErrorController {
     }
 
     private boolean isApi(String uri) {
-        return uri != null && uri.startsWith("/api/");
+        return uri != null && (uri.equals("/api") || uri.startsWith("/api/"));
     }
 
     private Map<String, Object> jsonBody(int status) {

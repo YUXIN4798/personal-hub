@@ -70,6 +70,7 @@ public class CsrfConfig {
     }
 
     private boolean isJsonClient(String uri) {
-        return uri != null && (uri.startsWith("/api/") || uri.equals("/admin/upload"));
+        return uri != null
+                && (uri.equals("/api") || uri.startsWith("/api/") || uri.equals("/admin/upload"));
     }
 }
