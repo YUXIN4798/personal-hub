@@ -49,7 +49,8 @@ class AdminUploadSizeIntegrationTest {
         assertThat(token).as("登录页应渲染 CSRF token").isNotBlank();
 
         String boundary = "----mila" + System.nanoTime();
-        byte[] payload = multipart(boundary, new byte[4096]);
+        // 3MB：超过 Tomcat 默认 2MB swallow 上限，能真正复现「空 413」
+        byte[] payload = multipart(boundary, new byte[3 * 1024 * 1024]);
 
         HttpResponse<String> response = client.send(
                 HttpRequest.newBuilder(URI.create(baseUrl() + "/admin/upload"))

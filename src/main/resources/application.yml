@@ -23,6 +23,10 @@ spring:
     multipart:
       max-file-size: 6MB
       max-request-size: 7MB
+  tomcat:
+    # 超限时默认只吞 2MB 就断连接，客户端拿不到 413 响应体；放开后由
+    # UploadSizeExceptionResolver 返回 JSON 包络
+    max-swallow-size: 20MB
 
 app:
   upload-dir: ./uploads
