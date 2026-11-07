@@ -38,13 +38,15 @@ public class UploadSizeExceptionResolver implements HandlerExceptionResolver {
         String uri = request.getRequestURI();
         boolean jsonClient = uri != null
                 && (uri.equals("/admin/upload") || uri.equals("/api") || uri.startsWith("/api/"));
-        if (!jsonClient) {
-            return null;
-        }
         try {
-            response.setStatus(HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE);
-            response.setContentType("application/json;charset=UTF-8");
-            response.getWriter().write(BODY);
+            if (jsonClient) {
+                response.setStatus(HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE);
+                response.setContentType("application/json;charset=UTF-8");
+                response.getWriter().write(BODY);
+            } else {
+                // 交给容器走 /error，由 SiteErrorController 渲染 error/413
+                response.sendError(HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE);
+            }
         } catch (IOException ignored) {
             // 响应已断开时无需再处理
         }
