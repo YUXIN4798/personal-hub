@@ -1,6 +1,5 @@
 package com.tianshi.hub.config;
 
-import com.tianshi.hub.config.AppProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -9,7 +8,6 @@ import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 import java.nio.file.Path;
-import java.nio.file.Files;
 
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
@@ -34,12 +32,6 @@ public class WebConfig implements WebMvcConfigurer {
         Path uploadDir = Path.of(appProperties.getUploadDir()).toAbsolutePath().normalize();
         registry.addResourceHandler("/uploads/**")
                 .addResourceLocations("file:" + uploadDir + "/");
-
-        Path frontendDir = Path.of(appProperties.getFrontendDir()).toAbsolutePath().normalize();
-        if (Files.isDirectory(frontendDir)) {
-            registry.addResourceHandler("/**")
-                    .addResourceLocations("file:" + frontendDir + "/");
-        }
     }
 
     @Bean

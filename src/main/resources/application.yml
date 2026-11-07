@@ -2,6 +2,10 @@ server:
   port: 8080
 
 spring:
+  web:
+    resources:
+      # classpath 优先，保证 /css /js /favicon.svg 不被前端目录遮蔽；SPA 产物作为兜底
+      static-locations: classpath:/static/,file:${APP_FRONTEND_DIR:./frontend-static}/
   datasource:
     url: jdbc:mysql://localhost:3306/personal_hub?useSSL=false&serverTimezone=Asia/Shanghai&characterEncoding=utf8&allowPublicKeyRetrieval=true
     username: hub

@@ -49,7 +49,7 @@ public class SearchApiController {
     }
 
     private SearchResultDto toPromptResult(Prompt prompt) {
-        return new SearchResultDto("prompt", prompt.getName(), prompt.getSlug(), "提示词与镜头设计", null, 5);
+        return new SearchResultDto("prompt", prompt.getName(), prompt.getSlug(), "提示词与镜头设计", null, null);
     }
 
     private SearchResultDto toProjectResult(Project project) {
