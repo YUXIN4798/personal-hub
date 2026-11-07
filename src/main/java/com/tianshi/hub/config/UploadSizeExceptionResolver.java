@@ -37,18 +37,19 @@ public class UploadSizeExceptionResolver implements HandlerExceptionResolver {
         }
         boolean jsonClient = RequestPaths.isUpload(request)
                 || RequestPaths.isApi(RequestPaths.currentPath(request));
-        try {
-            if (jsonClient) {
-                response.setStatus(HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE);
+        response.setStatus(HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE);
+        if (jsonClient) {
+            try {
                 response.setContentType("application/json;charset=UTF-8");
                 response.getWriter().write(BODY);
-            } else {
-                // 交给容器走 /error，由 SiteErrorController 渲染 error/413
-                response.sendError(HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE);
+            } catch (IOException ignored) {
+                // 响应已断开时无需再处理
             }
-        } catch (IOException ignored) {
-            // 响应已断开时无需再处理
+            return new ModelAndView();
         }
-        return new ModelAndView();
+        // 直接渲染模板：sendError 会再走一次 /error，那里重新解析 multipart 又抛同一异常
+        ModelAndView view = new ModelAndView("error/413");
+        view.addObject("message", "上传内容过大，请压缩后重试。");
+        return view;
     }
 }

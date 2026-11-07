@@ -29,7 +29,8 @@ public class SiteErrorController implements ErrorController {
     @RequestMapping("/error")
     public Object error(HttpServletRequest request, HttpServletResponse response, Model model) {
         int status = statusOf(request);
-        String uri = (String) request.getAttribute(RequestDispatcher.ERROR_REQUEST_URI);
+        String uri = stripContextPath(request,
+                (String) request.getAttribute(RequestDispatcher.ERROR_REQUEST_URI));
         response.setStatus(status);
 
         if (status >= 500) {
@@ -45,6 +46,15 @@ public class SiteErrorController implements ErrorController {
         model.addAttribute("message", messageFor(status));
         model.addAttribute("status", status);
         return viewFor(status);
+    }
+
+    /** ERROR_REQUEST_URI 含 context-path，判定前先剥掉。 */
+    private String stripContextPath(HttpServletRequest request, String uri) {
+        String context = request.getContextPath();
+        if (uri != null && context != null && !context.isEmpty() && uri.startsWith(context)) {
+            return uri.substring(context.length());
+        }
+        return uri;
     }
 
     private Map<String, Object> jsonBody(int status) {

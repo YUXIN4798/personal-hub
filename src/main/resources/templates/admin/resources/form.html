@@ -72,5 +72,34 @@
             <button type="submit" class="bg-[var(--ph-accent)] px-4 py-2 text-sm font-medium text-[var(--ph-accent-contrast)] transition hover:brightness-110">保存</button>
         </div>
     </form>
+    <script>
+        (function () {
+            const form = document.querySelector('form[enctype="multipart/form-data"]');
+            if (!form) return;
+            form.addEventListener('submit', async (event) => {
+                event.preventDefault();
+                // 请求体超限时 multipart 里的 _csrf 字段读不到，必须用请求头
+                const tokenInput = form.querySelector('input[name="_csrf"]');
+                const headers = tokenInput ? { 'X-CSRF-TOKEN': tokenInput.value } : undefined;
+                try {
+                    const response = await fetch(form.action, {
+                        method: 'POST',
+                        headers,
+                        body: new FormData(form)
+                    });
+                    if (response.redirected) {
+                        window.location.href = response.url;
+                        return;
+                    }
+                    const html = await response.text();
+                    document.open();
+                    document.write(html);
+                    document.close();
+                } catch (error) {
+                    alert('提交失败，请稍后再试');
+                }
+            });
+        })();
+    </script>
 </section>
 </html>

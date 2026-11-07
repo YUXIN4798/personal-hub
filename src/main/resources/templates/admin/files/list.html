@@ -56,7 +56,7 @@
             form.addEventListener('submit', async (event) => {
                 event.preventDefault();
                 try {
-                    // multipart 的 _csrf 表单字段在 CsrfFilter 阶段不可见，必须用请求头
+                    // 正常大小两种都可用；请求体超过 multipart 限制时表单字段读不到，用请求头更稳
                     const tokenInput = form.querySelector('input[name="_csrf"]');
                     const headers = tokenInput ? { 'X-CSRF-TOKEN': tokenInput.value } : undefined;
                     const response = await fetch(form.action, {

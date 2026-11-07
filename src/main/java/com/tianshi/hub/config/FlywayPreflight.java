@@ -10,19 +10,16 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 
 /**
- * 迁移前 preflight：处理两类历史遗留库，避免 Flyway validate/migrate 直接失败。
+ * 迁移前 preflight：只做与 V25 有关的窄修复，绝不调用 flyway.repair()。
  *
- * 1. 手工加过 url 列/索引但 V25 未记账 —— 补一条与官方 V25 完全一致的 history 记录，
- *    索引与回填交给幂等的 V26 完成（V26 会补索引并对 url IS NULL 回填）；
- * 2. 跑过 checksum 516130338 的中间版本 —— 先 flyway.repair() 对齐 checksum。
+ * 1. 删除失败的 V25 记录（只删 version=25 AND success=0 的行）；
+ * 2. V25 checksum 为已知中间版本 516130338 时，只更新 V25 这一行；
+ * 3. 手工加过 url 列但 V25 完全缺失时，补一条与官方 V25 一致的记录。
  *
- * V25 文件本身保持逐字节不变，已发布环境的 checksum 不受影响。
+ * 其它迁移的任何漂移都不在这里修，交给随后的 flyway.migrate() 校验报错，
+ * 这样「已发布迁移不许改」的红线不会被自动修复掩盖。
  */
 public class FlywayPreflight {
 
@@ -30,61 +27,34 @@ public class FlywayPreflight {
 
     static final int V25_CHECKSUM = 1039258129;
     static final int LEGACY_V25_CHECKSUM = 516130338;
-    private static final String V25_VERSION = "25";
-    private static final String V25_SCRIPT = "V25__add_resource_link_url.sql";
-    private static final String V25_DESCRIPTION = "add resource link url";
 
     public void apply(Flyway flyway) {
         DataSource dataSource = flyway.getConfiguration().getDataSource();
         try (Connection connection = dataSource.getConnection()) {
             if (!tableExists(connection, "flyway_schema_history")) {
-                return; // 全新库，正常走迁移
-            }
-
-            if (hasFailedV25(connection)) {
-                log.warn("检测到失败的 V25 迁移记录，先执行 repair 清理");
-                flyway.repair();
-            }
-
-            Integer checksum = v25Checksum(connection);
-            if (checksum == null) {
-                if (hasAnyV25Record(connection)) {
-                    log.warn("已存在 version=25 的记录（如 BASELINE 行），跳过补记");
-                    return;
-                }
-                if (columnExists(connection, "resource_links", "url")) {
-                    adoptV25(connection);
-                }
                 return;
             }
 
-            if (checksum != V25_CHECKSUM) {
+            int removed = deleteFailedV25(connection);
+            if (removed > 0) {
+                log.warn("删除 {} 条失败的 V25 记录（只动 V25，其它迁移由 validate 校验）", removed);
+            }
+
+            Integer checksum = v25Checksum(connection);
+            if (checksum != null && checksum != V25_CHECKSUM) {
                 if (checksum != LEGACY_V25_CHECKSUM) {
                     throw new IllegalStateException("V25 checksum 为 " + checksum
                             + "，既不是已发布值 " + V25_CHECKSUM + "，也不是已知中间版本 "
-                            + LEGACY_V25_CHECKSUM + "；拒绝自动 repair，请人工核对迁移内容");
+                            + LEGACY_V25_CHECKSUM + "；拒绝自动修复，请人工核对迁移内容");
                 }
-                Map<String, Integer> before = checksums(connection);
-                log.warn("V25 checksum 为已知中间版本 {}，repair 前全表 checksum: {}", checksum, before);
-                flyway.repair();
+                updateV25Checksum(connection);
+                log.warn("V25 checksum 由 {} 修正为 {}（只改这一行）", checksum, V25_CHECKSUM);
+                checksum = V25_CHECKSUM;
+            }
 
-                try (Connection after = dataSource.getConnection()) {
-                    Map<String, Integer> updated = checksums(after);
-                    log.warn("repair 后全表 checksum: {}", updated);
-                    List<String> drifted = new ArrayList<>();
-                    for (Map.Entry<String, Integer> entry : before.entrySet()) {
-                        if ("25".equals(entry.getKey())) {
-                            continue;
-                        }
-                        Integer now = updated.get(entry.getKey());
-                        if (!java.util.Objects.equals(entry.getValue(), now)) {
-                            drifted.add(entry.getKey() + ": " + entry.getValue() + " -> " + now);
-                        }
-                    }
-                    if (!drifted.isEmpty()) {
-                        throw new IllegalStateException("repair 改动了 V25 之外的迁移记录，已中止启动: " + drifted);
-                    }
-                }
+            if (checksum == null && !hasAnyV25Record(connection)
+                    && columnExists(connection, "resource_links", "url")) {
+                adoptV25(connection);
             }
         } catch (SQLException exception) {
             throw new IllegalStateException("迁移 preflight 失败，已中止启动以免破坏数据", exception);
@@ -113,33 +83,17 @@ public class FlywayPreflight {
         }
     }
 
+    private int deleteFailedV25(Connection connection) throws SQLException {
+        try (Statement statement = connection.createStatement()) {
+            return statement.executeUpdate(
+                    "DELETE FROM flyway_schema_history WHERE version = '25' AND success = 0");
+        }
+    }
+
     private boolean hasAnyV25Record(Connection connection) throws SQLException {
         try (Statement statement = connection.createStatement();
              ResultSet resultSet = statement.executeQuery(
                      "SELECT COUNT(*) FROM flyway_schema_history WHERE version = '25'")) {
-            return resultSet.next() && resultSet.getInt(1) > 0;
-        }
-    }
-
-    /** 读全表 checksum，用于 repair 前后对照。 */
-    private Map<String, Integer> checksums(Connection connection) throws SQLException {
-        Map<String, Integer> values = new LinkedHashMap<>();
-        try (Statement statement = connection.createStatement();
-             ResultSet resultSet = statement.executeQuery(
-                     "SELECT version, checksum FROM flyway_schema_history WHERE success = 1 ORDER BY installed_rank")) {
-            while (resultSet.next()) {
-                String version = resultSet.getString(1);
-                int checksum = resultSet.getInt(2);
-                values.put(version, resultSet.wasNull() ? null : checksum);
-            }
-        }
-        return values;
-    }
-
-    private boolean hasFailedV25(Connection connection) throws SQLException {
-        try (Statement statement = connection.createStatement();
-             ResultSet resultSet = statement.executeQuery(
-                     "SELECT COUNT(*) FROM flyway_schema_history WHERE version = '25' AND success = 0")) {
             return resultSet.next() && resultSet.getInt(1) > 0;
         }
     }
@@ -156,6 +110,14 @@ public class FlywayPreflight {
         }
     }
 
+    private void updateV25Checksum(Connection connection) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(
+                "UPDATE flyway_schema_history SET checksum = ? WHERE version = '25' AND success = 1")) {
+            statement.setInt(1, V25_CHECKSUM);
+            statement.executeUpdate();
+        }
+    }
+
     /** 手工加列未记账：补记录，让 V26 接管索引与回填。 */
     private void adoptV25(Connection connection) throws SQLException {
         int nextRank;
@@ -169,12 +131,10 @@ public class FlywayPreflight {
         try (PreparedStatement statement = connection.prepareStatement(
                 "INSERT INTO flyway_schema_history (installed_rank, version, description, type, script, "
                         + "checksum, installed_by, installed_on, execution_time, success) "
-                        + "VALUES (?, ?, ?, 'SQL', ?, ?, SUBSTRING_INDEX(CURRENT_USER(), '@', 1), NOW(), 0, 1)")) {
+                        + "VALUES (?, '25', 'add resource link url', 'SQL', 'V25__add_resource_link_url.sql', "
+                        + "?, SUBSTRING_INDEX(CURRENT_USER(), '@', 1), NOW(), 0, 1)")) {
             statement.setInt(1, nextRank);
-            statement.setString(2, V25_VERSION);
-            statement.setString(3, V25_DESCRIPTION);
-            statement.setString(4, V25_SCRIPT);
-            statement.setInt(5, V25_CHECKSUM);
+            statement.setInt(2, V25_CHECKSUM);
             statement.executeUpdate();
         }
 

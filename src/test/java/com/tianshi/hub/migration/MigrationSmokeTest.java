@@ -126,25 +126,29 @@ class MigrationSmokeTest {
         }
     }
 
-    /** 已知中间版本 checksum：repair 只应改回 V25，其它迁移保持不变。 */
+    /** 已知中间版本：只改 V25；同时篡改 V24 时必须由 validate 拦下，且 V24 保持篡改值。 */
     @Test
-    void legacy_v25_checksum_is_repaired_without_touching_others() throws Exception {
+    void legacy_v25_is_fixed_but_other_drift_still_fails() throws Exception {
         String url = tempDatabase("legacy");
         try {
             Flyway full = fluent(url).load();
             full.migrate();
-            int v24Before = queryInt(url, "SELECT checksum FROM flyway_schema_history WHERE version = '24'");
 
-            execute(url, "UPDATE flyway_schema_history SET checksum = " + LEGACY_V25_CHECKSUM
-                    + " WHERE version = '25'");
+            execute(url,
+                    "UPDATE flyway_schema_history SET checksum = " + LEGACY_V25_CHECKSUM
+                            + " WHERE version = '25'",
+                    "UPDATE flyway_schema_history SET checksum = 12345 WHERE version = '24'");
 
             new FlywayPreflight().apply(full);
-            full.migrate();
+            assertThatThrownBy(() -> full.migrate())
+                    .as("V24 被改过，validate 必须拦下")
+                    .isInstanceOf(org.flywaydb.core.api.FlywayException.class);
 
             assertThat(queryInt(url, "SELECT checksum FROM flyway_schema_history WHERE version = '25'"))
                     .isEqualTo(V25_CHECKSUM);
             assertThat(queryInt(url, "SELECT checksum FROM flyway_schema_history WHERE version = '24'"))
-                    .isEqualTo(v24Before);
+                    .as("preflight 不得改动 V25 之外的迁移")
+                    .isEqualTo(12345);
         } finally {
             dropDatabase(url);
         }
@@ -163,7 +167,7 @@ class MigrationSmokeTest {
 
             assertThatThrownBy(() -> new FlywayPreflight().apply(full))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("拒绝自动 repair");
+                    .hasMessageContaining("拒绝自动修复");
 
             assertThat(queryInt(url, "SELECT checksum FROM flyway_schema_history WHERE version = '24'"))
                     .isEqualTo(12345);
@@ -177,14 +181,16 @@ class MigrationSmokeTest {
     private String tempDatabase(String suffix) throws Exception {
         String baseUrl = env("MIGRATION_TEST_JDBC_URL");
         String baseName = databaseName(baseUrl);
+
+        // 先校验「传入的库」本身，再建临时库；失败时不会留下垃圾库
+        assertBaseAllowed(baseName);
+
         String name = (baseName.length() > 40 ? baseName.substring(0, 40) : baseName)
                 + "_smoke_" + suffix + "_" + (System.nanoTime() % 100000);
 
         execute(serverUrl(baseUrl), "CREATE DATABASE " + name
                 + " CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
-        String url = withDatabase(baseUrl, name);
-        assertSafeTarget(url);
-        return url;
+        return withDatabase(baseUrl, name);
     }
 
     private FluentConfiguration fluent(String url) {
@@ -213,11 +219,16 @@ class MigrationSmokeTest {
         return value == null || value.isBlank() ? fallback : value;
     }
 
-    private void assertSafeTarget(String url) {
-        String database = databaseName(url).toLowerCase();
-        boolean allowed = java.util.Arrays.asList(database.split("[^a-z0-9]+")).contains("smoke")
+    /** 传入库名必须是 smoke/test 语义，或用 MIGRATION_TEST_ALLOW_ANY_DB 显式放开。 */
+    private void assertBaseAllowed(String database) {
+        String name = database.toLowerCase();
+        java.util.List<String> tokens = java.util.Arrays.asList(name.split("[^a-z0-9]+"));
+        boolean allowed = tokens.contains("smoke") || tokens.contains("test")
                 || "true".equalsIgnoreCase(System.getenv("MIGRATION_TEST_ALLOW_ANY_DB"));
-        assertThat(allowed).as("临时库名应含 smoke（当前 %s）", database).isTrue();
+        assertThat(allowed)
+                .as("MIGRATION_TEST_JDBC_URL 指向的库 %s 既不含 smoke 也不含 test；"
+                        + "确实需要请设 MIGRATION_TEST_ALLOW_ANY_DB=true", database)
+                .isTrue();
     }
 
     private void execute(String url, String... statements) throws Exception {

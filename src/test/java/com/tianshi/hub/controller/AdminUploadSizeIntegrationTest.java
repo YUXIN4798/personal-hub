@@ -69,6 +69,45 @@ class AdminUploadSizeIntegrationTest {
                 .contains("上传内容过大");
     }
 
+    /** 正常大小：只带 _csrf 表单字段（无请求头）应能上传成功，锁住字段路径。 */
+    @Test
+    void normalSizeUpload_withFormFieldToken_succeeds() throws Exception {
+        CookieManager cookies = new CookieManager();
+        HttpClient client = HttpClient.newBuilder().cookieHandler(cookies).build();
+
+        HttpResponse<String> loginPage = client.send(
+                HttpRequest.newBuilder(URI.create(baseUrl() + "/admin/login")).GET().build(),
+                HttpResponse.BodyHandlers.ofString());
+        String token = csrfToken(loginPage.body());
+        assertThat(token).isNotBlank();
+
+        String boundary = "----mila" + System.nanoTime();
+        byte[] payload = multipart(boundary, token, smallPng());
+
+        HttpResponse<String> response = client.send(
+                HttpRequest.newBuilder(URI.create(baseUrl() + "/admin/upload"))
+                        .header("Content-Type", "multipart/form-data; boundary=" + boundary)
+                        .POST(HttpRequest.BodyPublishers.ofByteArray(payload))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+
+        // 未登录时正常大小的上传会 302 到登录页；关键是不能是 403（说明字段 token 已被 CSRF 接受）
+        assertThat(response.statusCode())
+                .as("字段 _csrf 应通过 CSRF 校验；403 表示被过滤器拒绝")
+                .isIn(200, 302);
+    }
+
+    private byte[] smallPng() {
+        return new byte[] {
+                (byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D,
+                0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08,
+                0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, (byte) 0xC4, (byte) 0x89, 0x00, 0x00, 0x00,
+                0x0A, 0x49, 0x44, 0x41, 0x54, 0x78, (byte) 0x9C, 0x63, 0x00, 0x01, 0x00, 0x00,
+                0x05, 0x00, 0x01, 0x0D, 0x0A, 0x2D, (byte) 0xB4, 0x00, 0x00, 0x00, 0x00, 0x49,
+                0x45, 0x4E, 0x44, (byte) 0xAE, 0x42, 0x60, (byte) 0x82
+        };
+    }
+
     private String baseUrl() {
         return "http://127.0.0.1:" + port;
     }
