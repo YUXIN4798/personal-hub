@@ -14,6 +14,7 @@
             <a th:href="@{/admin/projects}" class="font-mono text-xs uppercase tracking-[0.2em] text-[var(--ph-accent)]">PERSONAL HUB <span class="text-[var(--ph-text-dim)]">管理台</span></a>
             <nav class="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm" aria-label="后台导航">
                 <a th:href="@{/admin/projects}" th:classappend="${pageTitle == '项目管理'} ? ' nav-active text-[var(--ph-accent)]' : ''" class="link-slide text-[var(--ph-text-dim)] transition hover:text-[var(--ph-accent)]">项目管理</a>
+                <a th:href="@{/admin/works}" th:classappend="${#strings.contains(pageTitle, '作品目录')} ? ' nav-active text-[var(--ph-accent)]' : ''" class="link-slide text-[var(--ph-text-dim)] transition hover:text-[var(--ph-accent)]">作品目录</a>
                 <a th:href="@{/admin/worlds}" th:classappend="${#strings.contains(pageTitle, '视觉世界')} ? ' nav-active text-[var(--ph-accent)]' : ''" class="link-slide text-[var(--ph-text-dim)] transition hover:text-[var(--ph-accent)]">视觉世界</a>
                 <a th:href="@{/admin/films}" th:classappend="${#strings.contains(pageTitle, '动态影像')} ? ' nav-active text-[var(--ph-accent)]' : ''" class="link-slide text-[var(--ph-text-dim)] transition hover:text-[var(--ph-accent)]">动态影像</a>
                 <a th:href="@{/admin/resources}" th:classappend="${pageTitle == '资源管理'} ? ' nav-active text-[var(--ph-accent)]' : ''" class="link-slide text-[var(--ph-text-dim)] transition hover:text-[var(--ph-accent)]">资源管理</a>
