@@ -13,5 +13,6 @@ spring:
 
 app:
   upload-dir: ${java.io.tmpdir}/personal-hub-test-uploads
+  frontend-dir: ${java.io.tmpdir}/personal-hub-test-frontend-missing
 
 ADMIN_PASSWORD: test-admin-password

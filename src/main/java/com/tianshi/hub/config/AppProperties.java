@@ -7,6 +7,7 @@ import org.springframework.util.unit.DataSize;
 public class AppProperties {
 
     private String uploadDir = "./uploads";
+    private String frontendDir = "../work/ocean/网站视觉重构项目/ocean-portfolio/dist/client";
     private final Upload upload = new Upload();
     private final Security security = new Security();
 
@@ -16,6 +17,14 @@ public class AppProperties {
 
     public void setUploadDir(String uploadDir) {
         this.uploadDir = uploadDir;
+    }
+
+    public String getFrontendDir() {
+        return frontendDir;
+    }
+
+    public void setFrontendDir(String frontendDir) {
+        this.frontendDir = frontendDir;
     }
 
     public Upload getUpload() {
