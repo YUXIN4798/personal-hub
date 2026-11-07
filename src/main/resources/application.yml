@@ -22,6 +22,7 @@ spring:
 
 app:
   upload-dir: ./uploads
+  frontend-dir: ${APP_FRONTEND_DIR:./frontend-static}
   upload:
     max-size: 5MB
   security:
