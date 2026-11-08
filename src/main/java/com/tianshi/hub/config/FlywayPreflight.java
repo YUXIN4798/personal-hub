@@ -28,40 +28,74 @@ public class FlywayPreflight {
     static final int V25_CHECKSUM = 1039258129;
     static final int LEGACY_V25_CHECKSUM = 516130338;
 
+    /** 多实例同时启动时，用命名锁串行化补记/修正，避免重复插入 V25 造成 rank 冲突。 */
+    private static final String LOCK_NAME = "personal_hub_flyway_preflight";
+    private static final int LOCK_TIMEOUT_SECONDS = 30;
+
     public void apply(Flyway flyway) {
         DataSource dataSource = flyway.getConfiguration().getDataSource();
         try (Connection connection = dataSource.getConnection()) {
-            if (!tableExists(connection, "flyway_schema_history")) {
-                return;
+            if (!acquireLock(connection)) {
+                throw new IllegalStateException("等待迁移 preflight 锁超时: " + LOCK_NAME);
             }
-
-            int removed = deleteFailedV25(connection);
-            if (removed > 0) {
-                log.warn("删除 {} 条失败的 V25 记录（只动 V25，其它迁移由 validate 校验）", removed);
-            }
-
-            Integer checksum = v25Checksum(connection);
-            if (checksum != null && checksum != V25_CHECKSUM) {
-                if (checksum != LEGACY_V25_CHECKSUM) {
-                    throw new IllegalStateException("V25 checksum 为 " + checksum
-                            + "，既不是已发布值 " + V25_CHECKSUM + "，也不是已知中间版本 "
-                            + LEGACY_V25_CHECKSUM + "；拒绝自动修复，请人工核对迁移内容");
-                }
-                updateV25Checksum(connection);
-                log.warn("V25 checksum 由 {} 修正为 {}（只改这一行）", checksum, V25_CHECKSUM);
-                checksum = V25_CHECKSUM;
-            }
-
-            if (checksum == null && !hasAnyV25Record(connection)
-                    && columnExists(connection, "resource_links", "url")) {
-                if (!urlColumnCompatible(connection)) {
-                    throw new IllegalStateException("resource_links.url 已存在但定义不符"
-                            + "（需要 VARCHAR(500) NULL）；拒绝补记 V25，请先人工核对表结构");
-                }
-                adoptV25(connection);
+            try {
+                applyLocked(connection);
+            } finally {
+                releaseLock(connection);
             }
         } catch (SQLException exception) {
             throw new IllegalStateException("迁移 preflight 失败，已中止启动以免破坏数据", exception);
+        }
+    }
+
+    private boolean acquireLock(Connection connection) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement("SELECT GET_LOCK(?, ?)")) {
+            statement.setString(1, LOCK_NAME);
+            statement.setInt(2, LOCK_TIMEOUT_SECONDS);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                return resultSet.next() && resultSet.getInt(1) == 1;
+            }
+        }
+    }
+
+    private void releaseLock(Connection connection) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement("SELECT RELEASE_LOCK(?)")) {
+            statement.setString(1, LOCK_NAME);
+            try (ResultSet ignored = statement.executeQuery()) {
+                // 释放即可
+            }
+        }
+    }
+
+    private void applyLocked(Connection connection) throws SQLException {
+        if (!tableExists(connection, "flyway_schema_history")) {
+            return;
+        }
+
+        int removed = deleteFailedV25(connection);
+        if (removed > 0) {
+            log.warn("删除 {} 条失败的 V25 记录（只动 V25，其它迁移由 validate 校验）", removed);
+        }
+
+        Integer checksum = v25Checksum(connection);
+        if (checksum != null && checksum != V25_CHECKSUM) {
+            if (checksum != LEGACY_V25_CHECKSUM) {
+                throw new IllegalStateException("V25 checksum 为 " + checksum
+                        + "，既不是已发布值 " + V25_CHECKSUM + "，也不是已知中间版本 "
+                        + LEGACY_V25_CHECKSUM + "；拒绝自动修复，请人工核对迁移内容");
+            }
+            updateV25Checksum(connection);
+            log.warn("V25 checksum 由 {} 修正为 {}（只改这一行）", checksum, V25_CHECKSUM);
+            checksum = V25_CHECKSUM;
+        }
+
+        if (checksum == null && !hasAnyV25Record(connection)
+                && columnExists(connection, "resource_links", "url")) {
+            if (!urlColumnCompatible(connection)) {
+                throw new IllegalStateException("resource_links.url 已存在但定义不符"
+                        + "（需要 VARCHAR(500) NULL）；拒绝补记 V25，请先人工核对表结构");
+            }
+            adoptV25(connection);
         }
     }
 

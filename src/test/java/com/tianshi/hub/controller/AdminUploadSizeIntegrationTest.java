@@ -97,6 +97,34 @@ class AdminUploadSizeIntegrationTest {
                 .isIn(200, 302);
     }
 
+    /** 非 JSON 路径（原生后台表单）：413 应渲染 error/413 页面，而不是空响应。 */
+    @Test
+    void oversizedNativeFormRequest_rendersHtml413Page() throws Exception {
+        CookieManager cookies = new CookieManager();
+        HttpClient client = HttpClient.newBuilder().cookieHandler(cookies).build();
+
+        HttpResponse<String> loginPage = client.send(
+                HttpRequest.newBuilder(URI.create(baseUrl() + "/admin/login")).GET().build(),
+                HttpResponse.BodyHandlers.ofString());
+        String token = csrfToken(loginPage.body());
+        assertThat(token).isNotBlank();
+
+        String boundary = "----mila" + System.nanoTime();
+        byte[] payload = multipart(boundary, token, new byte[8 * 1024]);
+
+        HttpResponse<String> response = client.send(
+                HttpRequest.newBuilder(URI.create(baseUrl() + "/admin/resources/new"))
+                        .header("Content-Type", "multipart/form-data; boundary=" + boundary)
+                        .header("X-CSRF-TOKEN", token)
+                        .POST(HttpRequest.BodyPublishers.ofByteArray(payload))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+
+        assertThat(response.statusCode()).isEqualTo(413);
+        assertThat(response.headers().firstValue("content-type").orElse("")).contains("text/html");
+        assertThat(response.body()).contains("文件过大");
+    }
+
     private byte[] smallPng() {
         return new byte[] {
                 (byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D,

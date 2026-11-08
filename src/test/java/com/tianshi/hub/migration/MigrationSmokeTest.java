@@ -204,6 +204,7 @@ class MigrationSmokeTest {
 
         // 先校验「传入的库」本身，再建临时库；失败时不会留下垃圾库
         assertBaseAllowed(baseName);
+        dropStaleSmokeDatabases(baseUrl, baseName);
 
         String name = (baseName.length() > 40 ? baseName.substring(0, 40) : baseName)
                 + "_smoke_" + suffix + "_" + (System.nanoTime() % 100000);
@@ -211,6 +212,53 @@ class MigrationSmokeTest {
         execute(serverUrl(baseUrl), "CREATE DATABASE " + name
                 + " CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
         return withDatabase(baseUrl, name);
+    }
+
+    /** 清掉同前缀的历史临时库（JVM 被强杀时 finally 不会执行）。 */
+    private void dropStaleSmokeDatabases(String baseUrl, String baseName) throws Exception {
+        String prefix = (baseName.length() > 40 ? baseName.substring(0, 40) : baseName)
+                .replaceAll("[^A-Za-z0-9_]", "") + "_smoke_";
+        java.util.List<String> names = new java.util.ArrayList<>();
+        try (Connection connection = DriverManager.getConnection(serverUrl(baseUrl), user(), password());
+             Statement statement = connection.createStatement();
+             ResultSet resultSet = statement.executeQuery(
+                     "SELECT schema_name FROM information_schema.SCHEMATA WHERE schema_name LIKE '"
+                             + prefix + "%'")) {
+            while (resultSet.next()) {
+                names.add(resultSet.getString(1));
+            }
+            for (String name : names) {
+                statement.execute("DROP DATABASE IF EXISTS " + name);
+            }
+        }
+    }
+
+    /** success=0 与 success=1 并存：只删失败行，成功行保留，migrate 0。 */
+    @Test
+    void failedV25IsRemovedWhileSuccessfulOneStays() throws Exception {
+        String url = tempDatabase("both");
+        try {
+            Flyway full = fluent(url).load();
+            full.migrate();
+
+            execute(url, "INSERT INTO flyway_schema_history (installed_rank, version, description, type, "
+                    + "script, checksum, installed_by, installed_on, execution_time, success) "
+                    + "SELECT COALESCE(MAX(installed_rank), 0) + 1, '25', 'add resource link url', 'SQL', "
+                    + "'V25__add_resource_link_url.sql', 1039258129, 'test', NOW(), 0, 0 "
+                    + "FROM flyway_schema_history");
+
+            new FlywayPreflight().apply(full);
+
+            assertThat(queryInt(url,
+                    "SELECT COUNT(*) FROM flyway_schema_history WHERE version = '25' AND success = 0"))
+                    .isZero();
+            assertThat(queryInt(url,
+                    "SELECT COUNT(*) FROM flyway_schema_history WHERE version = '25' AND success = 1"))
+                    .isEqualTo(1);
+            assertThat(full.migrate().migrationsExecuted).isZero();
+        } finally {
+            dropDatabase(url);
+        }
     }
 
     private FluentConfiguration fluent(String url) {
