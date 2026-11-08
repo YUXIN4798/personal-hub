@@ -24,6 +24,9 @@ public class MusicAdminController {
     @GetMapping
     public String list(@RequestParam(defaultValue = "0") int page, Model model) {
         Page<MusicTrack> tracks = service.findTracks(page);
+        if (tracks.getTotalPages() > 0 && page >= tracks.getTotalPages()) {
+            return "redirect:/admin/music?page=" + (tracks.getTotalPages() - 1);
+        }
         model.addAttribute("tracks", tracks);
         model.addAttribute("pageTitle", "音乐管理");
         return "admin/music/list";

@@ -23,6 +23,9 @@ public class SystemAdminController {
     @GetMapping
     public String list(@RequestParam(defaultValue = "0") int page, Model model) {
         Page<SystemStep> steps = service.findSteps(page);
+        if (steps.getTotalPages() > 0 && page >= steps.getTotalPages()) {
+            return "redirect:/admin/systems?page=" + (steps.getTotalPages() - 1);
+        }
         model.addAttribute("steps", steps);
         model.addAttribute("pageTitle", "创作系统");
         return "admin/systems/list";

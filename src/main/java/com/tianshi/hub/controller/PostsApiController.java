@@ -30,8 +30,9 @@ public class PostsApiController {
 
     @GetMapping
     public ResponseEntity<Map<String, Object>> list() {
+        var page = postService.findPublishedPosts(0, MAX_ITEMS);
         List<Map<String, Object>> items = new ArrayList<>();
-        for (Post post : postService.findPublishedPosts(0, MAX_ITEMS).getContent()) {
+        for (Post post : page.getContent()) {
             Map<String, Object> item = new LinkedHashMap<>();
             item.put("id", post.getId());
             item.put("title", post.getTitle());
@@ -44,6 +45,8 @@ public class PostsApiController {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("ok", true);
         body.put("data", items);
+        body.put("total", page.getTotalElements());
+        body.put("hasMore", page.getTotalElements() > items.size());
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.maxAge(60, TimeUnit.SECONDS).cachePublic())
                 .body(body);
