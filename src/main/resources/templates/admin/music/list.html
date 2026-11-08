@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/admin-layout :: layout('音乐管理', ~{::content})}">
+<section th:fragment="content" class="admin-page">
+    <header class="admin-page-head">
+        <div>
+            <p class="admin-eyebrow">MUSIC</p>
+            <h1>音乐管理</h1>
+            <p class="admin-hint">前台播放器按排序读取已发布曲目；文件需先放到 <code>/media/music/</code> 或通过页面上传。</p>
+        </div>
+        <a th:href="@{/admin/music/new}" class="admin-button">新建曲目</a>
+    </header>
+
+    <div class="admin-card">
+        <table class="admin-table">
+            <thead>
+            <tr><th>标题</th><th>艺人</th><th>文件</th><th>状态</th><th>排序</th><th></th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="track : ${tracks.content}">
+                <td>
+                    <strong th:text="${track.title}">曲目</strong>
+                    <span class="admin-mono" th:text="${track.slug}">slug</span>
+                </td>
+                <td th:text="${track.artist}">艺人</td>
+                <td class="admin-mono" th:text="${track.src}">/media/music/x.mp3</td>
+                <td th:text="${track.status == 'published' ? '已发布' : '草稿'}">已发布</td>
+                <td th:text="${track.sortOrder}">0</td>
+                <td class="admin-row-actions">
+                    <a th:href="@{/admin/music/{id}/edit(id=${track.id})}">编辑</a>
+                    <form th:action="@{/admin/music/{id}/delete(id=${track.id})}" method="post">
+                        <input th:if="${_csrf != null}" type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                        <button type="submit" class="is-danger">删除</button>
+                    </form>
+                </td>
+            </tr>
+            <tr th:if="${tracks.empty}"><td colspan="6" class="admin-empty">还没有曲目。</td></tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+</html>

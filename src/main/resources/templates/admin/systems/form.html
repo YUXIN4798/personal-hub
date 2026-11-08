@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/admin-layout :: layout(${pageTitle}, ~{::content})}">
+<section th:fragment="content" class="admin-page">
+    <header class="admin-page-head">
+        <div>
+            <p class="admin-eyebrow">SYSTEM STEP</p>
+            <h1 th:text="${pageTitle}">新建流程步骤</h1>
+            <p class="admin-hint">系统标识用于分组：同一个 slug 的步骤会归到同一个系统下。</p>
+        </div>
+        <a th:href="@{/admin/systems}" class="admin-link">返回列表</a>
+    </header>
+
+    <form th:action="@{${formAction}}" th:object="${systemForm}" method="post" class="admin-form">
+        <input th:if="${_csrf != null}" type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+        <section class="admin-card">
+            <div class="admin-card-head"><h2>所属系统</h2><span class="admin-mono">SYSTEM</span></div>
+            <div class="admin-grid admin-grid-3">
+                <label class="admin-field"><span>系统标识 slug</span><input th:field="*{systemSlug}" placeholder="creative-pipeline"><span class="admin-error" th:if="${#fields.hasErrors('systemSlug')}" th:errors="*{systemSlug}"></span></label>
+                <label class="admin-field"><span>系统名称</span><input th:field="*{systemName}" placeholder="创作流程"><span class="admin-error" th:if="${#fields.hasErrors('systemName')}" th:errors="*{systemName}"></span></label>
+                <label class="admin-field"><span>系统英文名</span><input th:field="*{systemEn}" placeholder="CREATIVE PIPELINE"><span class="admin-error" th:if="${#fields.hasErrors('systemEn')}" th:errors="*{systemEn}"></span></label>
+            </div>
+            <label class="admin-field"><span>系统排序</span><input type="number" min="0" th:field="*{systemSort}"></label>
+        </section>
+
+        <section class="admin-card">
+            <div class="admin-card-head"><h2>步骤内容</h2><span class="admin-mono">STEP</span></div>
+            <div class="admin-grid admin-grid-2">
+                <label class="admin-field"><span>步骤标识</span><input th:field="*{stepEn}" placeholder="01 / DIRECTION"><span class="admin-error" th:if="${#fields.hasErrors('stepEn')}" th:errors="*{stepEn}"></span></label>
+                <label class="admin-field"><span>步骤标题</span><input th:field="*{title}" placeholder="从一个镜头开始"><span class="admin-error" th:if="${#fields.hasErrors('title')}" th:errors="*{title}"></span></label>
+            </div>
+            <label class="admin-field"><span>说明</span><textarea rows="3" th:field="*{copyText}"></textarea><span class="admin-error" th:if="${#fields.hasErrors('copyText')}" th:errors="*{copyText}"></span></label>
+            <div class="admin-grid admin-grid-2">
+                <label class="admin-field"><span>标签（逗号分隔）</span><input th:field="*{labels}" placeholder="镜头设定,光线与色彩"></label>
+                <label class="admin-field"><span>配图路径</span><input th:field="*{image}" data-upload="image" placeholder="surface.jpg"><span class="admin-error" th:if="${#fields.hasErrors('image')}" th:errors="*{image}"></span></label>
+            </div>
+            <div class="admin-grid admin-grid-3">
+                <label class="admin-field"><span>面板标识</span><input th:field="*{panel}" placeholder="images"></label>
+                <label class="admin-field"><span>步骤排序</span><input type="number" min="0" th:field="*{stepSort}"></label>
+                <label class="admin-field"><span>状态</span>
+                    <select th:field="*{status}"><option value="published">published</option><option value="draft">draft</option></select>
+                </label>
+            </div>
+        </section>
+
+        <div class="admin-actions">
+            <button type="submit" class="admin-button">保存</button>
+            <a th:href="@{/admin/systems}" class="admin-link">取消</a>
+        </div>
+    </form>
+</section>
+</html>

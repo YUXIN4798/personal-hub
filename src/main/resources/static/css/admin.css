@@ -231,3 +231,19 @@
 }
 .admin-preview-name em { font-style: italic; font-family: 'Cormorant Garamond', Georgia, serif; }
 @media (max-width: 860px) { .admin-grid-3 { grid-template-columns: 1fr; } }
+
+/* 后台列表页表格 */
+.admin-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.admin-table th { text-align: left; padding: 10px 12px; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--ph-text-muted); border-bottom: 1px solid var(--ph-border); }
+.admin-table td { padding: 12px; border-bottom: 1px solid var(--ph-border-soft, var(--ph-border)); vertical-align: top; color: var(--ph-text-dim); }
+.admin-table tr:last-child td { border-bottom: 0; }
+.admin-table strong { display: block; font-size: 13px; font-weight: 500; color: var(--ph-text); margin-bottom: 4px; }
+.admin-table .admin-mono { display: block; font-size: 9px; opacity: .7; word-break: break-all; }
+.admin-row-actions { display: flex; gap: 12px; justify-content: flex-end; align-items: center; white-space: nowrap; }
+.admin-row-actions a { color: var(--ph-accent); text-decoration: none; font-size: 12px; }
+.admin-row-actions a:hover { text-decoration: underline; }
+.admin-row-actions form { margin: 0; }
+.admin-row-actions button { border: 0; background: transparent; color: var(--ph-danger, #b4553f); font: inherit; font-size: 12px; cursor: pointer; padding: 0; }
+.admin-empty { text-align: center; padding: 28px 12px; color: var(--ph-text-muted); }
+.admin-error { font-size: 11px; color: var(--ph-danger, #b4553f); }
+.admin-field select { width: 100%; border: 1px solid var(--ph-border); border-radius: 9px; background: var(--ph-bg-soft); padding: 9px 11px; font: inherit; font-size: 13px; color: var(--ph-text); }

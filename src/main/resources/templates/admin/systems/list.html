@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/admin-layout :: layout('创作系统', ~{::content})}">
+<section th:fragment="content" class="admin-page">
+    <header class="admin-page-head">
+        <div>
+            <p class="admin-eyebrow">SYSTEMS</p>
+            <h1>创作系统</h1>
+            <p class="admin-hint">前台「创作系统」章节按系统分组、按步骤排序显示；这里逐条维护流程步骤。</p>
+        </div>
+        <a th:href="@{/admin/systems/new}" class="admin-button">新建步骤</a>
+    </header>
+
+    <div class="admin-card">
+        <table class="admin-table">
+            <thead>
+            <tr><th>系统</th><th>步骤</th><th>配图</th><th>状态</th><th>排序</th><th></th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="step : ${steps.content}">
+                <td>
+                    <strong th:text="${step.systemName}">创作流程</strong>
+                    <span class="admin-mono" th:text="${step.systemEn} + ' · ' + ${step.systemSlug}">CREATIVE PIPELINE</span>
+                </td>
+                <td>
+                    <strong th:text="${step.title}">步骤标题</strong>
+                    <span class="admin-mono" th:text="${step.stepEn}">01 / DIRECTION</span>
+                </td>
+                <td class="admin-mono" th:text="${step.image}">surface.jpg</td>
+                <td th:text="${step.status == 'published' ? '已发布' : '草稿'}">已发布</td>
+                <td th:text="${step.systemSort} + ' / ' + ${step.stepSort}">0 / 0</td>
+                <td class="admin-row-actions">
+                    <a th:href="@{/admin/systems/{id}/edit(id=${step.id})}">编辑</a>
+                    <form th:action="@{/admin/systems/{id}/delete(id=${step.id})}" method="post">
+                        <input th:if="${_csrf != null}" type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                        <button type="submit" class="is-danger">删除</button>
+                    </form>
+                </td>
+            </tr>
+            <tr th:if="${steps.empty}"><td colspan="6" class="admin-empty">还没有流程步骤。</td></tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+</html>

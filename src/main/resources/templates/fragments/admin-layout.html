@@ -46,6 +46,12 @@
             <a th:href="@{/admin/films}"
                th:classappend="${#strings.contains(pageTitle, '动态影像')} ? ' is-active' : ''"
                class="admin-nav-link">动态影像</a>
+            <a th:href="@{/admin/music}"
+               th:classappend="${#strings.contains(pageTitle, '音乐')} ? ' is-active' : ''"
+               class="admin-nav-link">音乐管理</a>
+            <a th:href="@{/admin/systems}"
+               th:classappend="${pageTitle == '创作系统' or #strings.contains(pageTitle, '流程步骤')} ? ' is-active' : ''"
+               class="admin-nav-link">创作系统</a>
 
             <p class="admin-nav-label">媒体</p>
             <a th:href="@{/admin/files}"
