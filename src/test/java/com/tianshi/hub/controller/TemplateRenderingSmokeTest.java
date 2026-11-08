@@ -150,17 +150,16 @@ class TemplateRenderingSmokeTest {
 
     @Test
     void adminSiteConfig_完整Web上下文_渲染Thymeleaf模板() throws Exception {
-        when(siteConfigService.get(SiteConfigKeys.HERO_TITLE, SiteConfigKeys.DEFAULT_HERO_TITLE)).thenReturn("标题");
-        when(siteConfigService.get(SiteConfigKeys.HERO_SUBTITLE, SiteConfigKeys.DEFAULT_HERO_SUBTITLE)).thenReturn("副标题");
-        when(siteConfigService.getInt(SiteConfigKeys.PROJECTS_COUNT, SiteConfigKeys.DEFAULT_SECTION_COUNT)).thenReturn(3);
-        when(siteConfigService.getInt(SiteConfigKeys.NOTES_COUNT, SiteConfigKeys.DEFAULT_SECTION_COUNT)).thenReturn(2);
-        when(siteConfigService.getInt(SiteConfigKeys.RESOURCES_COUNT, SiteConfigKeys.DEFAULT_SECTION_COUNT)).thenReturn(1);
+        when(siteConfigService.get(org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.anyString()))
+                .thenAnswer(invocation -> invocation.getArgument(1));
 
         mockMvc.perform(get("/admin/site-config")
                         .sessionAttr(AdminSession.ADMIN_AUTHENTICATED, true))
                 .andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("<!DOCTYPE html>")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("首页设置")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("Hero 标题")));
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("首屏简介")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("章节名")));
     }
 }

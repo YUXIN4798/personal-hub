@@ -1,50 +1,93 @@
 package com.tianshi.hub.dto;
 
+import java.util.ArrayList;
+import java.util.List;
+
+/** 与前台首屏（HomeIntro）和左侧章节导航对齐。 */
 public class SiteConfigForm {
 
-    private String heroTitle;
-    private String heroSubtitle;
-    private String projectsCount;
-    private String notesCount;
-    private String resourcesCount;
+    private String focus1;
+    private String focus2;
+    private String focus3;
+    private String slogan;
+    private String internship;
+    private List<ChapterField> chapters = new ArrayList<>();
 
-    public String getHeroTitle() {
-        return heroTitle;
+    public String getFocus1() {
+        return focus1;
     }
 
-    public void setHeroTitle(String heroTitle) {
-        this.heroTitle = heroTitle;
+    public void setFocus1(String focus1) {
+        this.focus1 = focus1;
     }
 
-    public String getHeroSubtitle() {
-        return heroSubtitle;
+    public String getFocus2() {
+        return focus2;
     }
 
-    public void setHeroSubtitle(String heroSubtitle) {
-        this.heroSubtitle = heroSubtitle;
+    public void setFocus2(String focus2) {
+        this.focus2 = focus2;
     }
 
-    public String getProjectsCount() {
-        return projectsCount;
+    public String getFocus3() {
+        return focus3;
     }
 
-    public void setProjectsCount(String projectsCount) {
-        this.projectsCount = projectsCount;
+    public void setFocus3(String focus3) {
+        this.focus3 = focus3;
     }
 
-    public String getNotesCount() {
-        return notesCount;
+    public String getSlogan() {
+        return slogan;
     }
 
-    public void setNotesCount(String notesCount) {
-        this.notesCount = notesCount;
+    public void setSlogan(String slogan) {
+        this.slogan = slogan;
     }
 
-    public String getResourcesCount() {
-        return resourcesCount;
+    public String getInternship() {
+        return internship;
     }
 
-    public void setResourcesCount(String resourcesCount) {
-        this.resourcesCount = resourcesCount;
+    public void setInternship(String internship) {
+        this.internship = internship;
+    }
+
+    public List<ChapterField> getChapters() {
+        return chapters;
+    }
+
+    public void setChapters(List<ChapterField> chapters) {
+        this.chapters = chapters == null ? new ArrayList<>() : chapters;
+    }
+
+    public static class ChapterField {
+
+        private String code;
+        private String name;
+
+        public ChapterField() {
+        }
+
+        public ChapterField(String code, String name) {
+            this.code = code;
+            this.name = name;
+        }
+
+        public String getCode() {
+            return code;
+        }
+
+        public void setCode(String code) {
+            this.code = code;
+        }
+
+        public String getName() {
+            return name;
+        }
+
+        public void setName(String name) {
+            this.name = name;
+        }
     }
 }

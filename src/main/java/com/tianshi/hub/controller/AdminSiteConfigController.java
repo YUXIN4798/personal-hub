@@ -11,6 +11,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @Controller
 @RequestMapping("/admin/site-config")
 public class AdminSiteConfigController {
@@ -30,22 +33,47 @@ public class AdminSiteConfigController {
 
     @PostMapping
     public String update(@ModelAttribute("siteConfigForm") SiteConfigForm form, RedirectAttributes redirectAttributes) {
-        siteConfigService.upsert(SiteConfigKeys.HERO_TITLE, form.getHeroTitle());
-        siteConfigService.upsert(SiteConfigKeys.HERO_SUBTITLE, form.getHeroSubtitle());
-        siteConfigService.upsert(SiteConfigKeys.PROJECTS_COUNT, form.getProjectsCount());
-        siteConfigService.upsert(SiteConfigKeys.NOTES_COUNT, form.getNotesCount());
-        siteConfigService.upsert(SiteConfigKeys.RESOURCES_COUNT, form.getResourcesCount());
+        siteConfigService.upsert(SiteConfigKeys.HERO_FOCUS_1, value(form.getFocus1(), SiteConfigKeys.DEFAULT_HERO_FOCUS_1));
+        siteConfigService.upsert(SiteConfigKeys.HERO_FOCUS_2, value(form.getFocus2(), SiteConfigKeys.DEFAULT_HERO_FOCUS_2));
+        siteConfigService.upsert(SiteConfigKeys.HERO_FOCUS_3, value(form.getFocus3(), SiteConfigKeys.DEFAULT_HERO_FOCUS_3));
+        siteConfigService.upsert(SiteConfigKeys.HERO_SLOGAN, value(form.getSlogan(), SiteConfigKeys.DEFAULT_HERO_SLOGAN));
+        siteConfigService.upsert(SiteConfigKeys.HERO_INTERNSHIP,
+                value(form.getInternship(), SiteConfigKeys.DEFAULT_HERO_INTERNSHIP));
+
+        List<SiteConfigForm.ChapterField> chapters = form.getChapters();
+        for (int index = 0; index < SiteConfigKeys.CHAPTERS.size(); index++) {
+            SiteConfigKeys.ChapterDefault chapter = SiteConfigKeys.CHAPTERS.get(index);
+            SiteConfigForm.ChapterField submitted =
+                    chapters != null && chapters.size() > index ? chapters.get(index) : null;
+            siteConfigService.upsert(SiteConfigKeys.chapterNameKey(chapter.code()),
+                    value(submitted == null ? null : submitted.getName(), chapter.name()));
+        }
+
         redirectAttributes.addFlashAttribute("successMessage", "首页设置已保存");
         return "redirect:/admin/site-config";
     }
 
     private SiteConfigForm buildForm() {
         SiteConfigForm form = new SiteConfigForm();
-        form.setHeroTitle(siteConfigService.get(SiteConfigKeys.HERO_TITLE, SiteConfigKeys.DEFAULT_HERO_TITLE));
-        form.setHeroSubtitle(siteConfigService.get(SiteConfigKeys.HERO_SUBTITLE, SiteConfigKeys.DEFAULT_HERO_SUBTITLE));
-        form.setProjectsCount(String.valueOf(siteConfigService.getInt(SiteConfigKeys.PROJECTS_COUNT, SiteConfigKeys.DEFAULT_SECTION_COUNT)));
-        form.setNotesCount(String.valueOf(siteConfigService.getInt(SiteConfigKeys.NOTES_COUNT, SiteConfigKeys.DEFAULT_SECTION_COUNT)));
-        form.setResourcesCount(String.valueOf(siteConfigService.getInt(SiteConfigKeys.RESOURCES_COUNT, SiteConfigKeys.DEFAULT_SECTION_COUNT)));
+        form.setFocus1(siteConfigService.get(SiteConfigKeys.HERO_FOCUS_1, SiteConfigKeys.DEFAULT_HERO_FOCUS_1));
+        form.setFocus2(siteConfigService.get(SiteConfigKeys.HERO_FOCUS_2, SiteConfigKeys.DEFAULT_HERO_FOCUS_2));
+        form.setFocus3(siteConfigService.get(SiteConfigKeys.HERO_FOCUS_3, SiteConfigKeys.DEFAULT_HERO_FOCUS_3));
+        form.setSlogan(siteConfigService.get(SiteConfigKeys.HERO_SLOGAN, SiteConfigKeys.DEFAULT_HERO_SLOGAN));
+        form.setInternship(
+                siteConfigService.get(SiteConfigKeys.HERO_INTERNSHIP, SiteConfigKeys.DEFAULT_HERO_INTERNSHIP));
+
+        List<SiteConfigForm.ChapterField> chapters = new ArrayList<>();
+        for (SiteConfigKeys.ChapterDefault chapter : SiteConfigKeys.CHAPTERS) {
+            chapters.add(new SiteConfigForm.ChapterField(
+                    chapter.code(),
+                    siteConfigService.get(SiteConfigKeys.chapterNameKey(chapter.code()), chapter.name())
+            ));
+        }
+        form.setChapters(chapters);
         return form;
+    }
+
+    private String value(String submitted, String fallback) {
+        return submitted == null || submitted.isBlank() ? fallback : submitted.trim();
     }
 }
