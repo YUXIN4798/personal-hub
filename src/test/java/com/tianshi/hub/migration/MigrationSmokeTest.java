@@ -126,6 +126,26 @@ class MigrationSmokeTest {
         }
     }
 
+    /** 手工加列但类型不符（VARCHAR(64)）：拒绝补记，避免把错误 schema 合法化。 */
+    @Test
+    void incompatible_url_column_is_rejected() throws Exception {
+        String url = tempDatabase("badcol");
+        try {
+            Flyway to24 = fluent(url).target(MigrationVersion.fromVersion("24")).load();
+            to24.migrate();
+
+            execute(url, "ALTER TABLE resource_links ADD COLUMN url VARCHAR(64) NULL AFTER note");
+
+            Flyway full = fluent(url).load();
+            assertThatThrownBy(() -> new FlywayPreflight().apply(full))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("定义不符");
+            assertThat(full.info().current().getVersion().getVersion()).isEqualTo("24");
+        } finally {
+            dropDatabase(url);
+        }
+    }
+
     /** 已知中间版本：只改 V25；同时篡改 V24 时必须由 validate 拦下，且 V24 保持篡改值。 */
     @Test
     void legacy_v25_is_fixed_but_other_drift_still_fails() throws Exception {

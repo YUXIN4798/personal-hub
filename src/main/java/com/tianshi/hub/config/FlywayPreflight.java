@@ -54,6 +54,10 @@ public class FlywayPreflight {
 
             if (checksum == null && !hasAnyV25Record(connection)
                     && columnExists(connection, "resource_links", "url")) {
+                if (!urlColumnCompatible(connection)) {
+                    throw new IllegalStateException("resource_links.url 已存在但定义不符"
+                            + "（需要 VARCHAR(500) NULL）；拒绝补记 V25，请先人工核对表结构");
+                }
                 adoptV25(connection);
             }
         } catch (SQLException exception) {
@@ -80,6 +84,25 @@ public class FlywayPreflight {
             try (ResultSet resultSet = statement.executeQuery()) {
                 return resultSet.next() && resultSet.getInt(1) > 0;
             }
+        }
+    }
+
+    /** 补记前校验列定义，避免把 VARCHAR(64) 之类的错误 schema 合法化。 */
+    private boolean urlColumnCompatible(Connection connection) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(
+                "SELECT DATA_TYPE, CHARACTER_MAXIMUM_LENGTH, IS_NULLABLE FROM information_schema.COLUMNS "
+                        + "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'resource_links' "
+                        + "AND COLUMN_NAME = 'url'");
+             ResultSet resultSet = statement.executeQuery()) {
+            if (!resultSet.next()) {
+                return false;
+            }
+            String type = resultSet.getString(1);
+            long length = resultSet.getLong(2);
+            String nullable = resultSet.getString(3);
+            return type != null && "varchar".equalsIgnoreCase(type)
+                    && length >= 500
+                    && "YES".equalsIgnoreCase(nullable);
         }
     }
 
