@@ -37,7 +37,8 @@ public class AppProperties {
 
     public static class Upload {
 
-        private DataSize maxSize = DataSize.ofMegabytes(5);
+        private DataSize maxSize = DataSize.ofMegabytes(6);
+        private DataSize videoMaxSize = DataSize.ofMegabytes(100);
 
         public DataSize getMaxSize() {
             return maxSize;
@@ -45,6 +46,14 @@ public class AppProperties {
 
         public void setMaxSize(DataSize maxSize) {
             this.maxSize = maxSize;
+        }
+
+        public DataSize getVideoMaxSize() {
+            return videoMaxSize;
+        }
+
+        public void setVideoMaxSize(DataSize videoMaxSize) {
+            this.videoMaxSize = videoMaxSize;
         }
     }
 

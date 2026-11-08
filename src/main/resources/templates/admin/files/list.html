@@ -57,6 +57,13 @@
                 event.preventDefault();
                 try {
                     // 正常大小两种都可用；请求体超过 multipart 限制时表单字段读不到，用请求头更稳
+                    const fileInput = form.querySelector('input[type="file"]');
+                    const picked = fileInput && fileInput.files && fileInput.files[0];
+                    if (picked && picked.size > 6 * 1024 * 1024) {
+                        alert('文件 ' + (picked.size / 1024 / 1024).toFixed(1)
+                            + 'MB，超过 6MB 限制，请压缩后重试');
+                        return;
+                    }
                     const tokenInput = form.querySelector('input[name="_csrf"]');
                     const headers = tokenInput ? { 'X-CSRF-TOKEN': tokenInput.value } : undefined;
                     const response = await fetch(form.action, {

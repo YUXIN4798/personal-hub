@@ -35,9 +35,13 @@ public class AdminFileController {
     }
 
     @PostMapping(value = "/upload", produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<Map<String, Object>> upload(@RequestParam("file") MultipartFile file) {
+    public ResponseEntity<Map<String, Object>> upload(
+            @RequestParam("file") MultipartFile file,
+            @RequestParam(value = "kind", defaultValue = "image") String kind) {
         try {
-            String url = fileStorageService.store(file);
+            String url = "video".equalsIgnoreCase(kind)
+                    ? fileStorageService.storeVideo(file)
+                    : fileStorageService.store(file);
             Map<String, Object> body = new LinkedHashMap<>();
             body.put("ok", true);
             body.put("url", url);
