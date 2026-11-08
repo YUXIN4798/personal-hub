@@ -19,7 +19,8 @@ import java.util.concurrent.TimeUnit;
 @RequestMapping("/api/posts")
 public class PostsApiController {
 
-    private static final int MAX_ITEMS = 50;
+    /** 与 PostService 的分页上限保持一致；超过部分需要后续分页能力。 */
+    private static final int MAX_ITEMS = 24;
 
     private final PostService postService;
 

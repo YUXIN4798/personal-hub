@@ -45,7 +45,7 @@ public class SystemsApiController {
             item.put("title", step.getTitle());
             item.put("copy", step.getCopyText());
             item.put("labels", step.getLabels() == null ? List.of()
-                    : Arrays.stream(step.getLabels().split(",")).map(String::trim).filter(v -> !v.isEmpty()).toList());
+                    : Arrays.stream(step.getLabels().split("[,，]")).map(String::trim).filter(v -> !v.isEmpty()).toList());
             item.put("image", step.getImage());
             item.put("panel", step.getPanel());
             steps.add(item);

@@ -247,3 +247,7 @@
 .admin-empty { text-align: center; padding: 28px 12px; color: var(--ph-text-muted); }
 .admin-error { font-size: 11px; color: var(--ph-danger, #b4553f); }
 .admin-field select { width: 100%; border: 1px solid var(--ph-border); border-radius: 9px; background: var(--ph-bg-soft); padding: 9px 11px; font: inherit; font-size: 13px; color: var(--ph-text); }
+
+.admin-pager { display: flex; align-items: center; justify-content: flex-end; gap: 16px; padding-top: 14px; margin-top: 14px; border-top: 1px solid var(--ph-border); }
+.admin-pager a { color: var(--ph-accent); font-size: 12px; text-decoration: none; }
+.admin-pager a:hover { text-decoration: underline; }
