@@ -44,7 +44,13 @@ public class SystemAdminController {
             add(model, "新建流程步骤", "/admin/systems/new");
             return "admin/systems/form";
         }
-        service.create(form);
+        try {
+            service.create(form);
+        } catch (org.springframework.dao.DataIntegrityViolationException exception) {
+            result.rejectValue("stepEn", "duplicate", "同一系统下该步骤标识已存在");
+            add(model, "新建流程步骤", "/admin/systems/new");
+            return "admin/systems/form";
+        }
         return "redirect:/admin/systems";
     }
 
@@ -63,7 +69,13 @@ public class SystemAdminController {
             add(model, "编辑流程步骤", "/admin/systems/" + id + "/edit");
             return "admin/systems/form";
         }
-        service.update(id, form);
+        try {
+            service.update(id, form);
+        } catch (org.springframework.dao.DataIntegrityViolationException exception) {
+            result.rejectValue("stepEn", "duplicate", "同一系统下该步骤标识已存在");
+            add(model, "编辑流程步骤", "/admin/systems/" + id + "/edit");
+            return "admin/systems/form";
+        }
         return "redirect:/admin/systems";
     }
 
