@@ -34,5 +34,6 @@ app:
   upload:
     max-size: 6MB
     video-max-size: 100MB
+    audio-max-size: 30MB
   security:
     trusted-proxies: []

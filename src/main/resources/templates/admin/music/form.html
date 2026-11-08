@@ -6,7 +6,7 @@
         <div>
             <p class="admin-eyebrow">MUSIC TRACK</p>
             <h1 th:text="${pageTitle}">新建曲目</h1>
-            <p class="admin-hint">文件地址支持 /media/music/xxx.mp3 或 /uploads/xxx.mp3。</p>
+            <p class="admin-hint">可以直接上传音频文件（mp3 / m4a / wav / ogg，≤ 30MB），也可以手动填已有地址。</p>
         </div>
         <a th:href="@{/admin/music}" class="admin-link">返回列表</a>
     </header>
@@ -20,7 +20,7 @@
                 <label class="admin-field"><span>艺人</span><input th:field="*{artist}" placeholder="Kevin MacLeod"></label>
                 <label class="admin-field"><span>作曲</span><input th:field="*{composer}" placeholder="Erik Satie"></label>
             </div>
-            <label class="admin-field"><span>文件地址</span><input th:field="*{src}" placeholder="/media/music/calm-piano.mp3"><span class="admin-error" th:if="${#fields.hasErrors('src')}" th:errors="*{src}"></span></label>
+            <label class="admin-field"><span>音频文件</span><input th:field="*{src}" data-upload="audio" placeholder="/media/music/calm-piano.mp3"><span class="admin-error" th:if="${#fields.hasErrors('src')}" th:errors="*{src}"></span></label>
             <div class="admin-grid admin-grid-3">
                 <label class="admin-field"><span>ISRC</span><input th:field="*{isrc}" placeholder="USUAN1100787"></label>
                 <label class="admin-field"><span>状态</span>

@@ -39,6 +39,7 @@ public class AppProperties {
 
         private DataSize maxSize = DataSize.ofMegabytes(6);
         private DataSize videoMaxSize = DataSize.ofMegabytes(100);
+        private DataSize audioMaxSize = DataSize.ofMegabytes(30);
 
         public DataSize getMaxSize() {
             return maxSize;
@@ -46,6 +47,14 @@ public class AppProperties {
 
         public void setMaxSize(DataSize maxSize) {
             this.maxSize = maxSize;
+        }
+
+        public DataSize getAudioMaxSize() {
+            return audioMaxSize;
+        }
+
+        public void setAudioMaxSize(DataSize audioMaxSize) {
+            this.audioMaxSize = audioMaxSize;
         }
 
         public DataSize getVideoMaxSize() {

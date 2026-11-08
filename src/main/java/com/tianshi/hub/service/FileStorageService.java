@@ -27,17 +27,20 @@ public class FileStorageService {
 
     public static final Set<String> IMAGE_EXTENSIONS = Set.of("jpg", "jpeg", "png", "gif", "webp");
     public static final Set<String> VIDEO_EXTENSIONS = Set.of("mp4", "webm");
+    public static final Set<String> AUDIO_EXTENSIONS = Set.of("mp3", "m4a", "wav", "ogg");
     private static final int MAGIC_BYTES_READ_LIMIT = 12;
     private static final Map<String, MagicBytesMatcher> IMAGE_MAGIC_BYTES = createImageMagicBytes();
 
     private final Path uploadRoot;
     private final long maxSizeBytes;
     private final long videoMaxSizeBytes;
+    private final long audioMaxSizeBytes;
 
     public FileStorageService(AppProperties properties) {
         this.uploadRoot = Path.of(properties.getUploadDir()).toAbsolutePath().normalize();
         this.maxSizeBytes = properties.getUpload().getMaxSize().toBytes();
         this.videoMaxSizeBytes = properties.getUpload().getVideoMaxSize().toBytes();
+        this.audioMaxSizeBytes = properties.getUpload().getAudioMaxSize().toBytes();
         try {
             Files.createDirectories(uploadRoot);
         } catch (IOException exception) {
@@ -52,6 +55,11 @@ public class FileStorageService {
     /** 视频：只校验扩展名与体积（浏览器按扩展名/MIME 播放，不做 magic bytes）。 */
     public String storeVideo(MultipartFile file) {
         return store(file, VIDEO_EXTENSIONS, videoMaxSizeBytes, false);
+    }
+
+    /** 音频：同样只校验扩展名与体积。 */
+    public String storeAudio(MultipartFile file) {
+        return store(file, AUDIO_EXTENSIONS, audioMaxSizeBytes, false);
     }
 
     public String store(MultipartFile file, Set<String> allowedExtensions) {

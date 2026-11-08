@@ -39,9 +39,11 @@ public class AdminFileController {
             @RequestParam("file") MultipartFile file,
             @RequestParam(value = "kind", defaultValue = "image") String kind) {
         try {
-            String url = "video".equalsIgnoreCase(kind)
-                    ? fileStorageService.storeVideo(file)
-                    : fileStorageService.store(file);
+            String url = switch (kind == null ? "image" : kind.toLowerCase()) {
+                case "video" -> fileStorageService.storeVideo(file);
+                case "audio" -> fileStorageService.storeAudio(file);
+                default -> fileStorageService.store(file);
+            };
             Map<String, Object> body = new LinkedHashMap<>();
             body.put("ok", true);
             body.put("url", url);

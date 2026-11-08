@@ -2,7 +2,8 @@
 // <input data-upload="image"> 或 <input data-upload="video">
 // 选文件 -> 前端先查体积（图片 6MB / 视频 100MB）-> 上传 -> 把 /uploads/xxx 填回输入框。
 (function () {
-  const LIMITS = { image: 6 * 1024 * 1024, video: 100 * 1024 * 1024 };
+  const LIMITS = { image: 6 * 1024 * 1024, video: 100 * 1024 * 1024, audio: 30 * 1024 * 1024 };
+  const ACCEPT = { image: 'image/*', video: 'video/mp4,video/webm', audio: 'audio/mpeg,audio/mp4,audio/wav,audio/ogg' };
   const MB = bytes => Math.round(bytes / 1024 / 1024) + 'MB';
 
   function contextPath() {
@@ -16,7 +17,7 @@
   }
 
   function attach(input) {
-    const kind = input.dataset.upload === 'video' ? 'video' : 'image';
+    const kind = ['video', 'audio'].includes(input.dataset.upload) ? input.dataset.upload : 'image';
     const wrapper = document.createElement('div');
     wrapper.className = 'mt-2 flex items-center gap-2';
 
@@ -30,7 +31,7 @@
 
     const picker = document.createElement('input');
     picker.type = 'file';
-    picker.accept = kind === 'video' ? 'video/mp4,video/webm' : 'image/*';
+    picker.accept = ACCEPT[kind];
     picker.hidden = true;
 
     input.insertAdjacentElement('afterend', wrapper);
@@ -50,7 +51,7 @@
 
       const body = new FormData();
       body.append('file', file);
-      if (kind === 'video') body.append('kind', 'video');
+      if (kind !== 'image') body.append('kind', kind);
 
       button.disabled = true;
       status.textContent = '上传中…';
