@@ -221,3 +221,13 @@
 }
 
 .admin-chapter-code { padding-bottom: 10px; opacity: .7; }
+
+.admin-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.admin-preview-name {
+  font-size: 30px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--ph-text-strong, var(--ph-text));
+}
+.admin-preview-name em { font-style: italic; font-family: 'Cormorant Garamond', Georgia, serif; }
+@media (max-width: 860px) { .admin-grid-3 { grid-template-columns: 1fr; } }

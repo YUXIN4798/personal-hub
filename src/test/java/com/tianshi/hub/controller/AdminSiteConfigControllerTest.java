@@ -43,6 +43,7 @@ class AdminSiteConfigControllerTest {
                 .andReturn();
 
         SiteConfigForm form = (SiteConfigForm) result.getModelAndView().getModel().get("siteConfigForm");
+        assertThat(form.getNameFirst()).isEqualTo(SiteConfigKeys.DEFAULT_HERO_NAME_FIRST);
         assertThat(form.getFocus1()).isEqualTo(SiteConfigKeys.DEFAULT_HERO_FOCUS_1);
         assertThat(form.getSlogan()).isEqualTo(SiteConfigKeys.DEFAULT_HERO_SLOGAN);
         assertThat(form.getChapters()).hasSize(8);
@@ -53,6 +54,9 @@ class AdminSiteConfigControllerTest {
     @Test
     void update_保存首屏与章节后重定向() throws Exception {
         mockMvc().perform(post("/admin/site-config")
+                        .param("nameFirst", "Cao")
+                        .param("nameLast", "Mingxuan")
+                        .param("nameZh", "曹铭轩")
                         .param("focus1", "第一行改")
                         .param("focus2", "第二行改")
                         .param("focus3", "第三行改")
@@ -66,10 +70,13 @@ class AdminSiteConfigControllerTest {
 
         ArgumentCaptor<String> keyCaptor = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<String> valueCaptor = ArgumentCaptor.forClass(String.class);
-        verify(siteConfigService, times(5 + SiteConfigKeys.CHAPTERS.size()))
+        verify(siteConfigService, times(8 + SiteConfigKeys.CHAPTERS.size()))
                 .upsert(keyCaptor.capture(), valueCaptor.capture());
 
         assertThat(keyCaptor.getAllValues()).contains(
+                SiteConfigKeys.HERO_NAME_FIRST,
+                SiteConfigKeys.HERO_NAME_LAST,
+                SiteConfigKeys.HERO_NAME_ZH,
                 SiteConfigKeys.HERO_FOCUS_1,
                 SiteConfigKeys.HERO_FOCUS_2,
                 SiteConfigKeys.HERO_FOCUS_3,

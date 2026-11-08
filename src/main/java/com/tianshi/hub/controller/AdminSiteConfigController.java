@@ -33,6 +33,12 @@ public class AdminSiteConfigController {
 
     @PostMapping
     public String update(@ModelAttribute("siteConfigForm") SiteConfigForm form, RedirectAttributes redirectAttributes) {
+        siteConfigService.upsert(SiteConfigKeys.HERO_NAME_FIRST,
+                value(form.getNameFirst(), SiteConfigKeys.DEFAULT_HERO_NAME_FIRST));
+        siteConfigService.upsert(SiteConfigKeys.HERO_NAME_LAST,
+                value(form.getNameLast(), SiteConfigKeys.DEFAULT_HERO_NAME_LAST));
+        siteConfigService.upsert(SiteConfigKeys.HERO_NAME_ZH,
+                value(form.getNameZh(), SiteConfigKeys.DEFAULT_HERO_NAME_ZH));
         siteConfigService.upsert(SiteConfigKeys.HERO_FOCUS_1, value(form.getFocus1(), SiteConfigKeys.DEFAULT_HERO_FOCUS_1));
         siteConfigService.upsert(SiteConfigKeys.HERO_FOCUS_2, value(form.getFocus2(), SiteConfigKeys.DEFAULT_HERO_FOCUS_2));
         siteConfigService.upsert(SiteConfigKeys.HERO_FOCUS_3, value(form.getFocus3(), SiteConfigKeys.DEFAULT_HERO_FOCUS_3));
@@ -55,6 +61,9 @@ public class AdminSiteConfigController {
 
     private SiteConfigForm buildForm() {
         SiteConfigForm form = new SiteConfigForm();
+        form.setNameFirst(siteConfigService.get(SiteConfigKeys.HERO_NAME_FIRST, SiteConfigKeys.DEFAULT_HERO_NAME_FIRST));
+        form.setNameLast(siteConfigService.get(SiteConfigKeys.HERO_NAME_LAST, SiteConfigKeys.DEFAULT_HERO_NAME_LAST));
+        form.setNameZh(siteConfigService.get(SiteConfigKeys.HERO_NAME_ZH, SiteConfigKeys.DEFAULT_HERO_NAME_ZH));
         form.setFocus1(siteConfigService.get(SiteConfigKeys.HERO_FOCUS_1, SiteConfigKeys.DEFAULT_HERO_FOCUS_1));
         form.setFocus2(siteConfigService.get(SiteConfigKeys.HERO_FOCUS_2, SiteConfigKeys.DEFAULT_HERO_FOCUS_2));
         form.setFocus3(siteConfigService.get(SiteConfigKeys.HERO_FOCUS_3, SiteConfigKeys.DEFAULT_HERO_FOCUS_3));

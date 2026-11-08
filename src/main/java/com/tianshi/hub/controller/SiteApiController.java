@@ -32,7 +32,16 @@ public class SiteApiController {
         focus.add(siteConfigService.get(SiteConfigKeys.HERO_FOCUS_2, SiteConfigKeys.DEFAULT_HERO_FOCUS_2));
         focus.add(siteConfigService.get(SiteConfigKeys.HERO_FOCUS_3, SiteConfigKeys.DEFAULT_HERO_FOCUS_3));
 
+        Map<String, Object> name = new LinkedHashMap<>();
+        name.put("first", siteConfigService.get(SiteConfigKeys.HERO_NAME_FIRST,
+                SiteConfigKeys.DEFAULT_HERO_NAME_FIRST));
+        name.put("last", siteConfigService.get(SiteConfigKeys.HERO_NAME_LAST,
+                SiteConfigKeys.DEFAULT_HERO_NAME_LAST));
+        name.put("zh", siteConfigService.get(SiteConfigKeys.HERO_NAME_ZH,
+                SiteConfigKeys.DEFAULT_HERO_NAME_ZH));
+
         Map<String, Object> hero = new LinkedHashMap<>();
+        hero.put("name", name);
         hero.put("focus", focus);
         hero.put("slogan", siteConfigService.get(SiteConfigKeys.HERO_SLOGAN, SiteConfigKeys.DEFAULT_HERO_SLOGAN));
         hero.put("internship",

@@ -19,7 +19,24 @@
                 <h2>首屏简介</h2>
                 <span class="admin-mono">HOME INTRO</span>
             </div>
-            <p class="admin-hint">前台首屏「A LITTLE ABOUT ME」下的三行文字，按顺序显示。</p>
+            <p class="admin-hint">首屏大名字拆成两段显示，英文名第二段是斜体；中文名用于无障碍读屏。</p>
+
+            <div class="admin-grid admin-grid-3">
+                <label class="admin-field">
+                    <span>名字 · 第一段</span>
+                    <input th:field="*{nameFirst}" placeholder="Cao">
+                </label>
+                <label class="admin-field">
+                    <span>名字 · 第二段（斜体）</span>
+                    <input th:field="*{nameLast}" placeholder="Mingxuan">
+                </label>
+                <label class="admin-field">
+                    <span>中文名</span>
+                    <input th:field="*{nameZh}" placeholder="曹铭轩">
+                </label>
+            </div>
+
+            <p class="admin-hint">再往下是「A LITTLE ABOUT ME」下的三行文字，按顺序显示。</p>
 
             <label class="admin-field">
                 <span>第一行</span>
@@ -47,6 +64,9 @@
 
             <div class="admin-preview">
                 <p class="admin-mono">预览</p>
+                <p class="admin-preview-name">
+                    <span th:text="${siteConfigForm.nameFirst}">Cao</span><em th:text="${siteConfigForm.nameLast}">Mingxuan</em><span>.</span>
+                </p>
                 <p class="admin-preview-copy">
                     <span th:text="${siteConfigForm.focus1}">第一行</span><br>
                     <span th:text="${siteConfigForm.focus2}">第二行</span><br>

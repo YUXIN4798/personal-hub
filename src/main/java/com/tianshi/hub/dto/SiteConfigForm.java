@@ -6,12 +6,39 @@ import java.util.List;
 /** 与前台首屏（HomeIntro）和左侧章节导航对齐。 */
 public class SiteConfigForm {
 
+    private String nameFirst;
+    private String nameLast;
+    private String nameZh;
     private String focus1;
     private String focus2;
     private String focus3;
     private String slogan;
     private String internship;
     private List<ChapterField> chapters = new ArrayList<>();
+
+    public String getNameFirst() {
+        return nameFirst;
+    }
+
+    public void setNameFirst(String nameFirst) {
+        this.nameFirst = nameFirst;
+    }
+
+    public String getNameLast() {
+        return nameLast;
+    }
+
+    public void setNameLast(String nameLast) {
+        this.nameLast = nameLast;
+    }
+
+    public String getNameZh() {
+        return nameZh;
+    }
+
+    public void setNameZh(String nameZh) {
+        this.nameZh = nameZh;
+    }
 
     public String getFocus1() {
         return focus1;

@@ -6,6 +6,9 @@ import java.util.Locale;
 public final class SiteConfigKeys {
 
     /** 新首页首屏：三行焦点文案、实习标签、标语。 */
+    public static final String HERO_NAME_FIRST = "homepage.hero.name.first";
+    public static final String HERO_NAME_LAST = "homepage.hero.name.last";
+    public static final String HERO_NAME_ZH = "homepage.hero.name.zh";
     public static final String HERO_FOCUS_1 = "homepage.hero.focus1";
     public static final String HERO_FOCUS_2 = "homepage.hero.focus2";
     public static final String HERO_FOCUS_3 = "homepage.hero.focus3";
@@ -33,6 +36,9 @@ public final class SiteConfigKeys {
         return CHAPTER_PREFIX + code.toLowerCase(Locale.ROOT) + ".name";
     }
 
+    public static final String DEFAULT_HERO_NAME_FIRST = "Cao";
+    public static final String DEFAULT_HERO_NAME_LAST = "Mingxuan";
+    public static final String DEFAULT_HERO_NAME_ZH = "曹铭轩";
     public static final String DEFAULT_HERO_FOCUS_1 = "Java 全栈开发 / AI 应用开发";
     public static final String DEFAULT_HERO_FOCUS_2 = "AIGC 全流程创作、AI Agent 部署、Python / Vibcoding";
     public static final String DEFAULT_HERO_FOCUS_3 = "AI 应用落地 + MySQL 数据库 / ComfyUI 自研节点 / BeefTV……";
