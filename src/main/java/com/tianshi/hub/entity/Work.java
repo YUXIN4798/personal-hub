@@ -22,6 +22,7 @@ public class Work {
     @Column(nullable=false,length=128) private String en;
     @Column(nullable=false,length=32) private String kind;
     @Column(nullable=false,length=500) private String image;
+    @Column(length=500) private String src;
     @Column(length=255) private String meta;
     @Column(length=64) private String panel;
     @Column(length=1000) private String note;
@@ -33,6 +34,7 @@ public class Work {
     public Long getId(){return id;} public String getName(){return name;} public void setName(String v){name=v;}
     public String getEn(){return en;} public void setEn(String v){en=v;} public String getKind(){return kind;} public void setKind(String v){kind=v;}
     public String getImage(){return image;} public void setImage(String v){image=v;} public String getMeta(){return meta;} public void setMeta(String v){meta=v;}
+    public String getSrc(){return src;} public void setSrc(String v){src=v;}
     public String getPanel(){return panel;} public void setPanel(String v){panel=v;} public String getNote(){return note;} public void setNote(String v){note=v;}
     public String getSlug(){return slug;} public void setSlug(String v){slug=v;} public String getStatus(){return status;} public void setStatus(String v){status=v;}
     public int getSortOrder(){return sortOrder;} public void setSortOrder(int v){sortOrder=v;}

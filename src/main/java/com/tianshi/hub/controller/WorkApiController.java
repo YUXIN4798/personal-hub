@@ -17,5 +17,5 @@ public class WorkApiController {
     @GetMapping("/api/works") public ResponseEntity<ApiResponse<List<WorkDto>>> works(){return cached(service.findPublishedWorks().stream().map(WorkDto::from).toList());}
     private <T> ResponseEntity<ApiResponse<T>> cached(T data){return ResponseEntity.ok().cacheControl(CacheControl.maxAge(60,TimeUnit.SECONDS).cachePublic()).body(new ApiResponse<>(true,data));}
     public record ApiResponse<T>(boolean ok,T data){}
-    public record WorkDto(String id,String name,String en,String kind,String index,String image,String meta,String panel,String note){static WorkDto from(Work v){return new WorkDto(v.getSlug(),v.getName(),v.getEn(),v.getKind(),String.format("%02d",v.getSortOrder()+1),v.getImage(),v.getMeta(),v.getPanel(),v.getNote());}}
+    public record WorkDto(String id,String name,String en,String kind,String index,String image,String src,String meta,String panel,String note){static WorkDto from(Work v){return new WorkDto(v.getSlug(),v.getName(),v.getEn(),v.getKind(),String.format("%02d",v.getSortOrder()+1),v.getImage(),v.getSrc(),v.getMeta(),v.getPanel(),v.getNote());}}
 }
