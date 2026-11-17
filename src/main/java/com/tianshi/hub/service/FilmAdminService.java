@@ -12,7 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class FilmAdminService {
-    private static final int PAGE_SIZE = 10;
+    private static final int PAGE_SIZE = 50;
     private final FilmRepository repository;
     public FilmAdminService(FilmRepository repository){this.repository=repository;}
     @Transactional(readOnly=true) public Page<Film> findFilms(int page){return repository.findAll(PageRequest.of(Math.max(0,page),PAGE_SIZE,Sort.by(Sort.Direction.ASC,"sortOrder").and(Sort.by(Sort.Direction.ASC,"id"))));}
