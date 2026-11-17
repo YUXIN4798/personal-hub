@@ -1,9 +1,11 @@
 package com.tianshi.hub.service;
 
+import com.tianshi.hub.repository.DossierRepository;
 import com.tianshi.hub.repository.PostRepository;
 import com.tianshi.hub.repository.PromptRepository;
 import com.tianshi.hub.repository.ProjectRepository;
 import com.tianshi.hub.repository.ResourceRepository;
+import com.tianshi.hub.repository.SystemStepRepository;
 import com.tianshi.hub.repository.WorkRepository;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -20,19 +22,25 @@ public class SearchServiceImpl implements SearchService {
     private final ResourceRepository resourceRepository;
     private final WorkRepository workRepository;
     private final PromptRepository promptRepository;
+    private final DossierRepository dossierRepository;
+    private final SystemStepRepository systemStepRepository;
 
     public SearchServiceImpl(
             ProjectRepository projectRepository,
             PostRepository postRepository,
             ResourceRepository resourceRepository,
             WorkRepository workRepository,
-            PromptRepository promptRepository
+            PromptRepository promptRepository,
+            DossierRepository dossierRepository,
+            SystemStepRepository systemStepRepository
     ) {
         this.projectRepository = projectRepository;
         this.postRepository = postRepository;
         this.resourceRepository = resourceRepository;
         this.workRepository = workRepository;
         this.promptRepository = promptRepository;
+        this.dossierRepository = dossierRepository;
+        this.systemStepRepository = systemStepRepository;
     }
 
     @Override
@@ -44,7 +52,9 @@ public class SearchServiceImpl implements SearchService {
                 postRepository.search(escapedQuery, limit),
                 resourceRepository.search(escapedQuery, limit),
                 workRepository.search(escapedQuery, limit),
-                promptRepository.search(escapedQuery, limit)
+                promptRepository.search(escapedQuery, limit),
+                dossierRepository.search(escapedQuery, limit),
+                systemStepRepository.search(escapedQuery, limit)
         );
     }
 
