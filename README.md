@@ -1,3 +1,42 @@
+> **归档状态（2026-12）**
+>
+> 本项目已停止开发，服务器到期后不再续费；代码已封存到 GitHub 私有仓库。
+> 归档标签：`archive-2026-12`（本仓库 `feature/visual-content-admin`）
+> 前端：[ocean-portfolio](https://github.com/YUXIN4798/ocean-portfolio)；媒体：[ocean-portfolio-media](https://github.com/YUXIN4798/ocean-portfolio-media)
+>
+> 下面的启动说明保留原样，作为开发记录。
+
+## 这是什么
+
+Spring Boot 3.5 + Thymeleaf + MySQL 的个人站点后端：`/admin` 内容后台 + `/api/**` JSON 接口。前端是 React SPA（ocean-portfolio），同源部署时由本服务托管 `dist/client`。
+
+## 技术栈
+
+- Java 17 · Spring Boot 3.5.5 · Maven
+- Thymeleaf 后台、Spring Data JPA、Flyway、MySQL 8
+- 测试：JUnit / Spring Boot Test（H2）
+
+## 内容与接口
+
+- 后台：`/admin/login`，模块含 worlds / films / works / dossiers / journal / resources / prompts / profile / music / systems / posts
+- API：`/api/worlds`、`/api/films`、`/api/works`、`/api/dossiers`、`/api/journal`、`/api/resources`、`/api/prompts`、`/api/profile`、`/api/music`、`/api/systems`、`/api/posts`、`/api/site`、`/api/search`
+- 包络：`{ "ok": true, "data": ... }` / `{ "ok": false, "error": { "code", "message" } }`
+
+## 数据库
+
+- Docker：`personal-hub-mysql`，`127.0.0.1:3306`
+- Flyway 迁移 `V1`–`V31`，只增不改
+- 主要内容表：`works`(V19)、`dossiers`(V20)、`journal_entries`(V21)、`resources`(V22)、`prompts`(V23)、`profile`(V24)、`music_tracks`(V28)、`system_steps`(V29/V30)
+
+## 归档说明
+
+- 代码：本仓库（私有），分支 `feature/visual-content-admin`，标签 `archive-2026-12`
+- 前端：[ocean-portfolio](https://github.com/YUXIN4798/ocean-portfolio)，分支 `master` / `feat/router-api`，同标签
+- 媒体：`ocean-portfolio-media` 仓库的 `ocean-media-2026-12.tar.gz`
+- 生产形态：Spring Boot 托管 SPA 与 API，Nginx 反代 443 → 8080；服务器到期后不再续费
+
+---
+
 # Personal Hub
 
 Spring Boot 3 + Thymeleaf + MySQL 的个人数字基地项目。
